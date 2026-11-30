@@ -33,6 +33,12 @@ CHECK_CTA_EVENTS = (
     "nav_check_cta", "home_check_cta", "home_tryit_cta", "home_check_link", "footer_check_link",
     "pricing_check_cta", "hub_check_cta", "trust_check_link", "brokers_single_check_cta", "archive_check_link", "nav_check_link",
     "tool_check_cta",  # /tools/colorado-deadlines, 2026-10-13
+    # Added 2026-11-30: the forward-by-email path promoted on the homepage
+    # hero (hero_forward) and on /tc-check above the fold (tc_forward).
+    # Analytics showed visitors reaching the drop box on phones and not
+    # completing; a mailto forward is a check start the same way an
+    # upload is, so it counts in the same column.
+    "hero_forward", "tc_forward",
 )
 # Opening a sample report rather than running your own file. hero_sample is
 # the original; the rest were added 2026-10-13. The server-side
