@@ -994,6 +994,8 @@ def index():
   .hero .btn.ghost{color:#f4efe3;border-color:rgba(244,239,227,.55)}
   .hero .fine{color:#bdb49a}
   .hero .trust-line{color:#e9e2cd}
+  .hero .forward-line{margin-top:16px;padding:12px 16px;border:1px solid rgba(216,180,90,.55);border-radius:10px;background:rgba(216,180,90,.10);font-size:15.5px;line-height:1.5;color:#e9e2cd;max-width:52ch}
+  .hero .forward-line a{color:#d8b45a;font-weight:700;overflow-wrap:anywhere}
   .desk-art .stage{margin-top:6px;height:608px}
   .desk-art .stage::before{content:"";position:absolute;inset:22px -12px 30px 4px;background:#c9a86a;border-radius:6px;
     transform:rotate(1.4deg);box-shadow:0 18px 40px rgba(0,0,0,.45)}
@@ -1320,6 +1322,7 @@ __SITE_NAV__
   <p class="fine" data-state="tx">3 free reports, no signup, no credit card &middot; 4 Texas TREC contracts + the 40-11, 41-3 and 39-11</p>
   <p class="fine" data-state="co">3 free reports, no signup, no credit card &middot; Colorado CBS1 &amp; Land + Amend/Extend and Counterproposal</p>
   <p class="fine trust-line">&#10003; Read for the report, then deleted &middot; No AI reads your contract</p>
+  <p class="forward-line">On your phone? <a href="mailto:tc@check.txtanoffer.com?subject=TC%20Check%20%E2%80%94%20filled%20contract%20attached" data-evt="hero_forward">Forward the filled contract to <b>tc@check.txtanoffer.com</b></a> &mdash; the full report comes back by email, free.</p>
 
   </div><!-- /desk-pitch -->
   <div class="desk-art">
@@ -4979,7 +4982,7 @@ __SITE_NAV__
       <div class="dz-meta"><span data-state="tx">Fillable TREC 20-19 PDF</span><span data-state="co">Fillable CBS1 (2026) PDF</span> &middot; not scanned or flattened files &middot; flags likely issues, not legal advice</div>
     </div>
     <input type="file" id="fileInput" accept="application/pdf,.pdf">
-    <p class="email-alt">Or forward any filled contract to <a href="mailto:tc@check.txtanoffer.com">tc@check.txtanoffer.com</a> &mdash; full report back by email, free.</p>
+    <p class="email-alt">Fastest on a phone: <a href="mailto:tc@check.txtanoffer.com?subject=TC%20Check%20%E2%80%94%20filled%20contract%20attached" data-evt="tc_forward">forward the filled contract to tc@check.txtanoffer.com</a> &mdash; full report back by email, free.</p>
 
     <!-- Uploading: #status, the same generic step labels as before (no fake stages) -->
     <div class="status" id="status"></div>
