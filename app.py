@@ -866,13 +866,13 @@ def index():
   {"@context":"https://schema.org","@graph":[
     {"@type":"Organization","@id":"https://txtanoffer.com/#org","name":"TxtAnOffer","url":"https://txtanoffer.com/","logo":"https://txtanoffer.com/static/og-home.png","email":"support@txtanoffer.com"},
     {"@type":"WebSite","@id":"https://txtanoffer.com/#site","url":"https://txtanoffer.com/","name":"TxtAnOffer","publisher":{"@id":"https://txtanoffer.com/#org"}},
-    {"@type":"SoftwareApplication","name":"TC Check by TxtAnOffer","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://txtanoffer.com/tc-check","description":"Checks filled Texas TREC and Colorado CBS1 real estate contracts for blanks, math errors and mismatches before title, and includes Deadline Autopilot: every contract deadline (earnest money, option period, seller's disclosure, closing) computed from the contract as written, delivered as a deadline sheet plus a calendar (.ics) file with reminders.","featureList":["Contract error check for TREC 20-19, 30-18, 9-18, 25-17 and Colorado CBS1","Deadline Autopilot: deadline sheet and calendar file with every contract deadline","Forward a filled contract by email and get the full report back by email","Text an offer by SMS and get a filled TREC 20-19 draft back"],"offers":[{"@type":"Offer","name":"TC Check","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Agent","price":"40","priceCurrency":"USD"},{"@type":"Offer","name":"Brokerage","price":"349","priceCurrency":"USD"}],"publisher":{"@id":"https://txtanoffer.com/#org"}},
+    {"@type":"SoftwareApplication","name":"TC Check by TxtAnOffer","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://txtanoffer.com/tc-check","description":"Checks filled Texas TREC and Colorado CBS1 real estate contracts for blanks, math errors and mismatches before title, and includes Deadline Autopilot: every contract deadline (earnest money, option period, seller's disclosure, closing) computed from the contract as written, delivered as a deadline sheet plus a calendar (.ics) file with reminders.","featureList":["Contract error check for TREC 20-19, 30-18, 9-18, 25-17 and Colorado CBS1 and CBS4","Deadline Autopilot: deadline sheet and calendar file with every contract deadline","Forward a filled contract by email and get the full report back by email","Text an offer by SMS and get a filled TREC 20-19 draft back"],"offers":[{"@type":"Offer","name":"TC Check","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Agent","price":"40","priceCurrency":"USD"},{"@type":"Offer","name":"Brokerage","price":"349","priceCurrency":"USD"}],"publisher":{"@id":"https://txtanoffer.com/#org"}},
     {"@type":"FAQPage","mainEntity":[
       {"@type":"Question","name":"Is TC Check really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Your first 3 full reports need nothing at all. After that, add your email to keep getting full reports, still free. No card, no trial."}},
       {"@type":"Question","name":"Do you keep my client's file?","acceptedAnswer":{"@type":"Answer","text":"No. A file you check is read for the report, then deleted. We keep short issue codes, not the file."}},
       {"@type":"Question","name":"Does AI read my contract?","acceptedAnswer":{"@type":"Answer","text":"No. TC Check runs fixed checks on the published TREC and Colorado forms - blanks, math, dates and mismatches. No AI reads your contract."}},
       {"@type":"Question","name":"Is this legal advice?","acceptedAnswer":{"@type":"Answer","text":"No. TC Check flags issues to review before a file goes to title. It is general information, not legal advice, and TxtAnOffer is not affiliated with TREC."}},
-      {"@type":"Question","name":"Which contracts does TC Check read?","acceptedAnswer":{"@type":"Answer","text":"Texas TREC 20-19 Resale, 30-18 Condo, 9-18 Land and 25-17 Farm and Ranch contracts, plus the 40-11, 41-3 and 39-11 addenda, and Colorado CBS1 Residential and Land contracts."}}
+      {"@type":"Question","name":"Which contracts does TC Check read?","acceptedAnswer":{"@type":"Answer","text":"Texas TREC 20-19 Resale, 30-18 Condo, 9-18 Land and 25-17 Farm and Ranch contracts, plus the 40-11, 41-3 and 39-11 addenda, and Colorado CBS1 Residential and CBS4 Land contracts."}}
     ]}
   ]}
   </script>
@@ -1400,7 +1400,7 @@ __SITE_NAV__
   </div><!-- /desk-grid -->
   <div class="proofbar">
     <div class="facts facts4">
-      <span><i>&#10003;</i>5 forms checked: 4 TREC + Colorado CBS1</span>
+      <span><i>&#10003;</i>6 forms checked: 4 TREC + Colorado CBS1 &amp; CBS4</span>
       <span><i>&#10003;</i>12 pages read on the sample report</span>
       <span><i>&#10003;</i>16 findings: 12 must fix, 4 review</span>
       <span><i>&#10003;</i>Deadline sheet + calendar file in every report</span>
@@ -1416,9 +1416,9 @@ __SITE_NAV__
   <h2>Start with the<br>sample report.</h2>
   <p class="sub">A filled TREC 20&#8209;19, checked the way title would check it. The findings are right here &mdash; no email needed to look.</p>
   <div class="sample-findings">
-    <div class="finding"><span class="tag b">MUST FIX</span><div><b>Price doesn&rsquo;t add up</b><span>Paragraph 3: Cash portion (3A) $85,000 + financing (3B) $340,000 = $425,000, but the Sales Price (3C) says $435,000</span></div></div>
-    <div class="finding"><span class="tag b">MUST FIX</span><div><b>Impossible closing date</b><span>Paragraph 9A: Closing date &ldquo;November 31&rdquo; is not a real date</span></div></div>
-    <div class="finding"><span class="tag w">REVIEW</span><div><b>Notices will bounce</b><span>Buyer&rsquo;s notice email (Paragraph 21) &ldquo;john.doe@gmailcom&rdquo; is not a valid email address</span></div></div>
+    <div class="finding"><span class="tag b">MUST FIX</span><div><b>Option period left blank</b><span>Paragraph 5B: Option fee is entered but the option period (number of days) is blank</span></div></div>
+    <div class="finding"><span class="tag b">MUST FIX</span><div><b>Receipt doesn&rsquo;t match</b><span>Option Fee receipt (page 12) says $200, but the option fee in Paragraph 5A is $250</span></div></div>
+    <div class="finding"><span class="tag w">REVIEW</span><div><b>A deal term in Special Provisions</b><span>Paragraph 11 reads like a business term: &ldquo;Seller to credit Buyer $5,000 for roof repairs if Buyer&rsquo;s inspector deems roof deficient&rdquo;</span></div></div>
   </div>
   <div class="sample-verdict"><span><b>16</b> findings</span><span><b>12</b> must fix</span><span><b>4</b> review</span><span><b>12</b> pages read</span><span>Verdict: not ready for title</span></div>
   <p class="sample-watch">or <a href="/tc-check?demo=1" data-evt="home_sample_findings">watch the full sample run</a></p>
@@ -1517,12 +1517,12 @@ __SITE_NAV__
     <div><span class="ptag">Par. 9A</span><b>Closing</b><p>The date written on the contract, on the sheet and in the calendar, with the earnest money on the line.</p></div>
   </div>
   <div class="dl-sample">
-    <p class="dl-sample-head">The sheet, on an example contract executed Tue, Nov 10, 2026:</p>
-    <div class="dl-row"><span class="dl-when">Fri, Nov 13, 2026</span><span>Earnest money + option fee due to the escrow agent <span class="dl-par">Par. 5A</span></span></div>
-    <div class="dl-row"><span class="dl-when">Tue, Nov 17, 2026, 5:00 PM</span><span>Option period ends <span class="dl-par">Par. 5B</span></span></div>
+    <p class="dl-sample-head">The sheet, on an example contract executed Thu, Nov 12, 2026:</p>
+    <div class="dl-row"><span class="dl-when">Mon, Nov 16, 2026</span><span>Earnest money + option fee due to the escrow agent <span class="dl-par">Par. 5A</span></span></div>
+    <div class="dl-row"><span class="dl-when">Thu, Nov 19, 2026, 5:00 PM</span><span>Option period ends <span class="dl-par">Par. 5B</span></span></div>
     <div class="dl-row"><span class="dl-when">Thu, Dec 10, 2026</span><span>Closing (on or before) <span class="dl-par">Par. 9A</span></span></div>
     <div class="ctas"><a class="btn solid" href="/static/example-deadlines.ics" download data-evt="home_sample_ics">Add these deadlines to my calendar</a></div>
-    <p class="fine">Example dates. Yours are computed from your contract as written, and the calendar file comes attached to your report.</p>
+    <p class="fine">Example dates. Note the earnest money: three days after a Thursday execution falls on a Sunday, so Par. 5A rolls it to Monday. Yours are computed from your contract as written, and the calendar file comes attached to your report.</p>
   </div>
   <div class="ctas"><a class="link" href="/tc-check" data-evt="home_deadlines_link">Check a contract free</a></div>
   <p class="partner-line">Forward a filled contract to <strong>tc@check.txtanoffer.com</strong> and the report comes back with the deadline sheet and the calendar file attached.</p>
@@ -1662,7 +1662,7 @@ __HOME_TRUST__
     <div class="faq-item"><h3>Do you keep my client&rsquo;s file?</h3><p>No. A file you check is read for the report, then deleted. We keep short issue codes, not the file.</p></div>
     <div class="faq-item"><h3>Does AI read my contract?</h3><p>No. TC Check runs fixed checks on the published TREC and Colorado forms &mdash; blanks, math, dates and mismatches. No AI reads your contract.</p></div>
     <div class="faq-item"><h3>Is this legal advice?</h3><p>No. TC Check flags issues to review before a file goes to title. It is general information, not legal advice, and TxtAnOffer is not affiliated with TREC.</p></div>
-    <div class="faq-item"><h3>Which contracts does TC Check read?</h3><p>Texas TREC 20&#8209;19 Resale, 30&#8209;18 Condo, 9&#8209;18 Land and 25&#8209;17 Farm and Ranch contracts, plus the 40&#8209;11, 41&#8209;3 and 39&#8209;11 addenda, and Colorado CBS1 Residential and Land contracts.</p></div>
+    <div class="faq-item"><h3>Which contracts does TC Check read?</h3><p>Texas TREC 20&#8209;19 Resale, 30&#8209;18 Condo, 9&#8209;18 Land and 25&#8209;17 Farm and Ranch contracts, plus the 40&#8209;11, 41&#8209;3 and 39&#8209;11 addenda, and Colorado CBS1 Residential and CBS4 Land contracts.</p></div>
   </div>
 </section>
 
@@ -6697,7 +6697,7 @@ def pricing():
     </div>
     <ul class="features">
       <li><span class="check">&#10003;</span> Texas: TREC 20-19 Resale, 30-18 Condo, 9-18 Land, 25-17 Farm &amp; Ranch</li>
-      <li><span class="check">&#10003;</span> Colorado: CBS1 Residential and Land</li>
+      <li><span class="check">&#10003;</span> Colorado: CBS1 Residential and CBS4 Land</li>
       <li><span class="check">&#10003;</span> Blanks, missing initials and mismatches, itemized</li>
       <li><span class="check">&#10003;</span> Results in seconds</li>
       <li><span class="check">&#10003;</span> 3 full reports with no signup, then just your email</li>
