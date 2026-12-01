@@ -977,7 +977,7 @@ def index():
   .hero{background:#0f2e2a;color:#f4efe3;padding-bottom:84px}
   .desk-grid{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(330px,.9fr) minmax(430px,1.1fr);gap:48px;align-items:start;text-align:left}
   .hero .eyebrow{color:#d8b45a;letter-spacing:.14em}
-  .hero h1{font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:54px;line-height:1.06;letter-spacing:-.01em;color:#faf6ea}
+  .hero h1{font-family:Inter,-apple-system,system-ui,sans-serif;font-weight:800;font-size:54px;line-height:1.07;letter-spacing:-.03em;color:#faf6ea}
   .hero .sub{color:#ddd6c2;margin-left:0;font-size:20px;max-width:52ch}
   .hero .state-switch{background:rgba(244,239,227,.10)}
   .hero .state-switch button{color:#cfc7ae}
