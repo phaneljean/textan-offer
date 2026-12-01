@@ -921,7 +921,7 @@ def index():
   .paper .row b{font-family:"Courier New",monospace;color:#1f3c88;font-weight:700}
   .paper .circ svg{position:absolute;right:-14px;top:-8px;width:160px;height:46px}
   .scrawl{font:italic 700 24px "Bradley Hand","Segoe Print",cursive;color:var(--red);text-align:right;margin-top:8px;transform:rotate(-4deg)}
-  .card{position:absolute;right:0;top:0;width:520px;background:#fff;border-radius:22px;text-align:left;overflow:hidden;
+  .card{position:absolute;right:0;top:0;width:520px;background:#fff;color:var(--ink);border-radius:22px;text-align:left;overflow:hidden;
         box-shadow:0 40px 80px -24px rgba(10,63,58,.35),0 0 0 1px rgba(0,0,0,.04)}
   .card-h{background:var(--green-deep);display:flex;justify-content:space-between;align-items:center;padding:16px 22px}
   .card-h img{height:17px;width:auto}
@@ -960,8 +960,9 @@ def index():
   .scan-count .s{font-size:13.5px;color:var(--mute)}
   .scan-count .s .r{color:var(--red);font-weight:700}
   .scan-count .s .a{color:var(--amber);font-weight:700}
-  .card .replay{position:absolute;top:58px;right:14px;z-index:3;border:1px solid var(--line);background:#fff;color:var(--green);
+  .card .replay{display:block;width:fit-content;margin:2px 14px 12px auto;border:1px solid var(--line);background:#fff;color:var(--green);
     font:600 12px Inter,sans-serif;padding:6px 12px;border-radius:980px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .card .replay[hidden]{display:none}
   .card .replay:hover{border-color:var(--green)}
   .card .scan-note{padding:10px 22px 16px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line)}
   /* Proof bar (2026-11-10): product facts only, in the .facts idiom.
@@ -2179,7 +2180,7 @@ HOME_SAMPLE_JS = """<script>
     var body = card.querySelector('.card-b[data-state="' + s + '"]');
     var box = body ? body.querySelector('.scanbox') : null;
     var replay = document.getElementById('heroReplay');
-    if(replay) replay.hidden = true;
+    if(replay){ replay.hidden = true; replay.setAttribute('aria-hidden', 'true'); replay.setAttribute('tabindex', '-1'); }
     if(!box){ finish(s); return; }
     var bar = box.querySelector('[data-scan-bar]'),
         pageEl = box.querySelector('[data-scan-page]'),
@@ -2212,7 +2213,15 @@ HOME_SAMPLE_JS = """<script>
       if(box) box.hidden = true;
     });
     var replay = document.getElementById('heroReplay');
-    if(replay) replay.hidden = false;
+    if(replay){ replay.hidden = false; replay.removeAttribute('aria-hidden'); replay.removeAttribute('tabindex'); }
+    // Rest on the finished report, then go back and run the check again
+    // while the hero is on screen (owner report 2026-11-30: the card
+    // "doesnt go back, it stays after triggering").
+    timers.push(setTimeout(function(){
+      var r = stage.getBoundingClientRect();
+      if(r.bottom > 0 && r.top < window.innerHeight){ run(); }
+      else { finish(s); }
+    }, 7000));
   }
   var replayBtn = document.getElementById('heroReplay');
   if(replayBtn) replayBtn.addEventListener('click', function(){ run(); });
