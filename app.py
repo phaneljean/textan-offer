@@ -319,6 +319,9 @@ _ENGAGEMENT_TYPES = ("js_ok", "upload_picked", "upload_failed_rejected", "upload
                      "home_notepad_run",
                      # homepage one-desk three-tools cards, 2026-11-12
                      "home_tools_check", "home_tools_notepad", "home_tools_text",
+                     # homepage forms list Farm & Ranch item links to the
+                     # 25-17 guide, 2026-12-01
+                     "home_forms_2517",
                      # PWA install tracking, 2026-11-11 (see PWA_JS)
                      "pwa_install_accepted", "pwa_installed", "pwa_standalone_launch",
                      # Deal Notepad pages, 2026-11-11
@@ -1061,6 +1064,8 @@ def index():
   .forms span{font-size:16px;font-weight:600;color:var(--ink);letter-spacing:-.01em;white-space:nowrap}
   .forms small{font-size:12px;font-weight:500;color:var(--mute);letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
   .forms small b{font-weight:600;color:var(--green)}
+  .forms li a{color:inherit;text-decoration:none}
+  .forms li a:hover{text-decoration:underline}
   .forms[data-state="co"]{max-width:340px}
   @media (max-width:520px){
     .forms{display:grid;grid-template-columns:1fr 1fr;row-gap:14px;max-width:320px}
@@ -1307,7 +1312,7 @@ __SITE_NAV__
   <h1>Catch it before<br>title does.</h1>
   <p class="sub">Drop in a filled TREC or Colorado contract. Blank fields, bad math and impossible dates get flagged as Must fix or Review, and every report ends with the deadline sheet and a calendar file.</p>
   <ul class="forms" data-state="tx" aria-label="Contracts TC Check reads">
-    <li><span>Resale</span><small>TREC <b>20-19</b></small></li><li><span>Condo</span><small>TREC <b>30-18</b></small></li><li><span>Land</span><small>TREC <b>9-18</b></small></li><li><span>Farm &amp; Ranch</span><small>TREC <b>25-17</b></small></li>
+    <li><span>Resale</span><small>TREC <b>20-19</b></small></li><li><span>Condo</span><small>TREC <b>30-18</b></small></li><li><span>Land</span><small>TREC <b>9-18</b></small></li><li><span><a href="/guides/trec-25-17-farm-and-ranch-contract" data-evt="home_forms_2517">Farm &amp; Ranch</a></span><small>TREC <b>25-17</b></small></li>
   </ul>
   <ul class="forms" data-state="co" aria-label="Colorado contracts TC Check reads">
     <li><span>Residential</span><small><b>CBS1</b></small></li><li><span>Land</span><small><b>CBS4</b></small></li>
@@ -9859,7 +9864,7 @@ _GUIDES = {
         ],
     },
     "broker-record-retention-texas": {
-        "title": "Texas Broker Record Retention: 4 Years From Closing (22 TAC 535.2)",
+        "title": "How Long Do Texas Brokers Have to Keep Transaction Records? 4 Years (22 TAC §535.2)",
         "description": "Short answer: at least 4 years from closing or termination, under TREC rule 22 TAC §535.2(h). When the clock starts, why files go missing when agents leave, and a 4-step setup to pull any file in a minute.",
         "kicker": "For managing brokers",
         "h1": "How long do Texas brokers have to keep transaction records?",
@@ -10097,10 +10102,10 @@ _GUIDES = {
         ],
     },
     "trec-25-17-farm-and-ranch-contract": {
-        "title": "TREC 25-17 Farm and Ranch Contract: What to Check Before Title",
-        "description": "A paragraph-by-paragraph checklist for the TREC 25-17 Farm and Ranch Contract: acreage adjustment, leases, survey, water disclosure and the other blanks and conflicts to catch before the file goes to title.",
+        "title": "TREC Farm and Ranch Contract (25-17): What to Check Before Title",
+        "description": "A paragraph-by-paragraph checklist for the TREC Farm and Ranch Contract (25-17): acreage adjustment, leases, survey, water disclosure and the other blanks and conflicts to catch before the file goes to title.",
         "kicker": "For TCs and agents",
-        "h1": "TREC 25-17 Farm and Ranch Contract: what to check before title",
+        "h1": "TREC Farm and Ranch Contract (25-17): what to check before title",
         "lede": "The 25-17 looks like the 20-19 but isn't. It has its own paragraphs for acreage, leases, water and reservations, and those are where farm and ranch files pick up blanks and conflicting boxes.",
         "body": """
 <h2>Which contract is it?</h2>
@@ -10159,7 +10164,7 @@ _GUIDES = {
         ],
     },
     "transaction-coordinator-software-texas": {
-        "title": "Texas Real Estate Contract Software for Transaction Coordinators: Where a Free TREC File Check Fits",
+        "title": "Texas Real Estate Contract Software: TC Platforms Compared, Plus a Free TREC Contract Check",
         "description": "Comparing Texas real estate contract software? What transaction coordinator platforms do, what a pre-file check on a TREC 20-19 does, and why you might run both. Listed pricing for three TC platforms, with the date checked.",
         "kicker": "For transaction coordinators",
         "h1": "Texas real estate contract software, and where a free TREC contract check fits",
