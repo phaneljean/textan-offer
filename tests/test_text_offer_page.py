@@ -41,24 +41,28 @@ class TextOfferPage(unittest.TestCase):
         self.assertIn('href="/terms"', html)
         self.assertIn('<nav class="nav">', html)
 
-    def test_homepage_text_section_is_slim(self):
-        # Slimmed 2026-11-12: the homepage text section is a band -- the
-        # heading, one line with the number, and the phone. The Learn more
-        # CTA is gone from the homepage (the deep-dive lives on
-        # /text-an-offer); its event stays registered for past rows.
+    def test_homepage_text_section_removed(self):
+        # Pure TC Check homepage (2026-12-04): the homepage text band was
+        # removed entirely (it confused title companies and TCs). The
+        # feature lives on at /text-an-offer; the text_learn_more event
+        # stays registered for past analytics rows.
         html = self.client.get("/", headers=UA).get_data(as_text=True)
-        section = html.split('<section class="text" id="text">', 1)[1].split("</section>", 1)[0]
-        self.assertNotIn('href="/text-an-offer" data-evt="text_learn_more"', section)
-        self.assertIn('href="sms:+18338970333"', section)
+        self.assertNotIn('<section class="text" id="text">', html)
+        self.assertNotIn('href="sms:+18338970333"', html)
         self.assertIn("text_learn_more", app_module._ENGAGEMENT_TYPES)
 
     def test_in_sitemap(self):
         self.assertIn("<loc>https://txtanoffer.com/text-an-offer</loc>",
                       self.client.get("/sitemap.xml").get_data(as_text=True))
 
-    def test_consent_line_matches_homepage(self):
+    def test_consent_line_on_text_offer_page_only(self):
+        # The consent line used to mirror onto the homepage band; the band
+        # was removed 2026-12-04, so the line now lives only on
+        # /text-an-offer.
+        page = self.client.get("/text-an-offer", headers=UA).get_data(as_text=True)
+        self.assertIn(text_offer_page.SMS_CONSENT, page)
         home = self.client.get("/", headers=UA).get_data(as_text=True)
-        self.assertIn(text_offer_page.SMS_CONSENT, home)
+        self.assertNotIn(text_offer_page.SMS_CONSENT, home)
 
     def test_only_example_address_is_123_main_st(self):
         html = self.client.get("/text-an-offer", headers=UA).get_data(as_text=True)
