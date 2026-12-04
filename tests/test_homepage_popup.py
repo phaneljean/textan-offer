@@ -75,9 +75,12 @@ class SectionRemoved(unittest.TestCase):
         self.assertNotIn(POPUP_FOOTER, self.html)
 
     def test_desk_strip_is_two_tools(self):
-        self.assertIn("One desk, two tools", self.html)
+        # Superseded 2026-12-03: at the owner's direction the homepage went
+        # pure TC Check; the Text an Offer card came off the desk strip,
+        # leaving TC Check as the one tool named there.
+        self.assertIn("Start here", self.html)
         self.assertIn("<h3>TC Check</h3>", self.html)
-        self.assertIn("<h3>Text an Offer</h3>", self.html)
+        self.assertNotIn("<h3>Text an Offer</h3>", self.html)
         self.assertNotIn("<h3>Deal Notepad</h3>", self.html)
 
 
