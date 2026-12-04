@@ -270,7 +270,12 @@ class PricingFormsTest(unittest.TestCase):
         # Superseded 2026-11-22: Baptiste removed the Deal Notepad from
         # the homepage, so the homepage Agent tile no longer names it.
         # The /pricing page still does (see the test above).
+        # Superseded again 2026-12-03: the homepage went pure TC Check and
+        # the Agent tile copy changed; it now names the notepad (as "the
+        # deal notepad") and no longer pitches drafting offers by text.
         html = _get("/")
         self.assertNotIn("Deal Notepad and Deal Sheet, saved notes", html)
-        self.assertIn("Draft offers by text, with deadline tracking on "
-                      "every deal. First 3 offers free.", html)
+        self.assertNotIn("Draft offers by text, with deadline tracking on "
+                         "every deal. First 3 offers free.", html)
+        self.assertIn("Deadline tracking on every deal, plus the deal "
+                      "notepad.", html)
