@@ -32,19 +32,27 @@ def _js_string(name):
 
 
 class TextDemo(unittest.TestCase):
-    def test_homepage_text_section_is_slim_and_placeholder_free(self):
+    def test_homepage_has_no_text_section(self):
+        # Pure TC Check homepage (2026-12-04): the Text an Offer band was
+        # removed from the homepage entirely -- it confused title companies
+        # and TCs. The feature lives on at /text-an-offer.
         html = app_module.app.test_client().get("/").get_data(as_text=True)
-        self.assertIn('<section class="text" id="text">', html)
-        self.assertIn("Get a filled draft back.", html)
-        self.assertIn("td-phone", html)  # the demo's phone mock, static now
+        self.assertNotIn('<section class="text" id="text">', html)
+        self.assertNotIn("Get a filled draft back.", html)
+        self.assertNotIn("td-phone", html)  # the demo's phone mock went with the band
+        self.assertNotIn("897-0333", html)
         self.assertNotIn('id="textDemo"', html)  # interactive demo is gone
         self.assertNotIn("__TEXT_DEMO", html)
         self.assertNotIn("hand_phone.jpg", html)
 
-    def test_sms_consent_line_still_there(self):
-        html = app_module.app.test_client().get("/").get_data(as_text=True)
-        self.assertIn("By texting, you agree to receive SMS replies and reminders about your offers", html)
-        self.assertIn('href="sms:+18338970333"', html)
+    def test_sms_consent_line_on_text_offer_page_only(self):
+        # The SMS consent line moved off the homepage with the band
+        # (2026-12-04); it still stands on /text-an-offer.
+        page = app_module.app.test_client().get("/text-an-offer").get_data(as_text=True)
+        self.assertIn("By texting, you agree to receive SMS replies and reminders about your offers", page)
+        self.assertIn('href="sms:+18338970333"', page)
+        home = app_module.app.test_client().get("/").get_data(as_text=True)
+        self.assertNotIn('href="sms:+18338970333"', home)
 
     def test_images_exist(self):
         for src in re.findall(r'src="/static/(text_demo/[^"]+)"', text_demo.HTML):
