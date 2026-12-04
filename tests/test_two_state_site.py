@@ -76,12 +76,16 @@ class TwoStatePages(unittest.TestCase):
         self.assertIn("<h1>Catch it before<br>title does.</h1>", html)
 
     def test_sms_disclosure_kept(self):
-        html = self.get("/?state=co")
         # Copy updated 2026-10-23 (trec-qa Phase A, SMS nurture tips disclosed;
         # "Msg frequency varies." added the same day, Phanel-approved).
+        # 2026-12-03: the Text an Offer band came off the homepage at the
+        # owner's direction (pure TC Check homepage), taking the disclosure
+        # with it. The disclosure lives on /text-an-offer and /brokers now,
+        # and must stay off the homepage.
         expected = ("By texting, you agree to receive SMS replies and reminders about your offers, plus up to 2 tips "
                     "on the free trial. Reply STOP to opt out, HELP for help. Msg frequency varies. Msg &amp; data rates may apply.")
-        self.assertIn(expected, html)
+        self.assertNotIn(expected, self.get("/?state=co"))
+        self.assertIn(expected, self.get("/text-an-offer"))
         self.assertIn(expected, self.get("/brokers"))
 
 
