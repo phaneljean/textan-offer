@@ -758,7 +758,7 @@ _SITE_CHROME_CSS = """  /* ---------- nav: 4 links + one action ---------- */
 """
 
 
-def _site_nav(text_href="/#text", cta_href="/tc-check", active=""):
+def _site_nav(text_href="/text-an-offer", cta_href="/tc-check", active=""):
     """The nav bar plus its burger script. text_href is "#text" on the
     homepage (same-page anchor); cta_href is "#check" on /tc-check, where
     the drop box is the page itself."""
@@ -853,7 +853,7 @@ def index():
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TxtAnOffer — Catch it before title does.</title>
-  <meta name="description" content="For transaction coordinators and managing brokers in Texas and Colorado: drop a filled TREC 20-19 or CBS1 and see what's missing or inconsistent before title kicks it back. New: Deadline Autopilot puts every contract deadline in your calendar. TxtAnOffer also drafts new offers by text message.">
+  <meta name="description" content="For transaction coordinators and managing brokers in Texas and Colorado: drop a filled TREC 20-19 or CBS1 and see what's missing or inconsistent before title kicks it back. New: Deadline Autopilot puts every contract deadline in your calendar.">
   <meta property="og:title" content="TxtAnOffer — Catch it before title does.">
   <meta property="og:description" content="Contract error-checker for Texas & Colorado real estate. Upload a filled TREC resale (20-19), condo (30-18), land (9-18) or farm and ranch (25-17) contract, or a Colorado CBS1, and get a report of what's blank, missing or doesn't add up before title kicks it back.">
   <meta property="og:url" content="https://txtanoffer.com/">
@@ -869,7 +869,7 @@ def index():
   {"@context":"https://schema.org","@graph":[
     {"@type":"Organization","@id":"https://txtanoffer.com/#org","name":"TxtAnOffer","url":"https://txtanoffer.com/","logo":"https://txtanoffer.com/static/og-home.png","email":"support@txtanoffer.com"},
     {"@type":"WebSite","@id":"https://txtanoffer.com/#site","url":"https://txtanoffer.com/","name":"TxtAnOffer","publisher":{"@id":"https://txtanoffer.com/#org"}},
-    {"@type":"SoftwareApplication","name":"TC Check by TxtAnOffer","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://txtanoffer.com/tc-check","description":"Checks filled Texas TREC and Colorado CBS1 real estate contracts for blanks, math errors and mismatches before title, and includes Deadline Autopilot: every contract deadline (earnest money, option period, seller's disclosure, closing) computed from the contract as written, delivered as a deadline sheet plus a calendar (.ics) file with reminders.","featureList":["Contract error check for TREC 20-19, 30-18, 9-18, 25-17 and Colorado CBS1 and CBS4","Deadline Autopilot: deadline sheet and calendar file with every contract deadline","Forward a filled contract by email and get the full report back by email","Text an offer by SMS and get a filled TREC 20-19 draft back"],"offers":[{"@type":"Offer","name":"TC Check","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Agent","price":"40","priceCurrency":"USD"},{"@type":"Offer","name":"Brokerage","price":"349","priceCurrency":"USD"}],"publisher":{"@id":"https://txtanoffer.com/#org"}},
+    {"@type":"SoftwareApplication","name":"TC Check by TxtAnOffer","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://txtanoffer.com/tc-check","description":"Checks filled Texas TREC and Colorado CBS1 real estate contracts for blanks, math errors and mismatches before title, and includes Deadline Autopilot: every contract deadline (earnest money, option period, seller's disclosure, closing) computed from the contract as written, delivered as a deadline sheet plus a calendar (.ics) file with reminders.","featureList":["Contract error check for TREC 20-19, 30-18, 9-18, 25-17 and Colorado CBS1 and CBS4","Deadline Autopilot: deadline sheet and calendar file with every contract deadline","Forward a filled contract by email and get the full report back by email"],"offers":[{"@type":"Offer","name":"TC Check","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Agent","price":"40","priceCurrency":"USD"},{"@type":"Offer","name":"Brokerage","price":"349","priceCurrency":"USD"}],"publisher":{"@id":"https://txtanoffer.com/#org"}},
     {"@type":"FAQPage","mainEntity":[
       {"@type":"Question","name":"Is TC Check really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Your first 3 full reports need nothing at all. After that, add your email to keep getting full reports, still free. No card, no trial."}},
       {"@type":"Question","name":"Do you keep my client's file?","acceptedAnswer":{"@type":"Answer","text":"No. A file you check is read for the report, then deleted. We keep short issue codes, not the file."}},
@@ -1085,7 +1085,6 @@ def index():
   .text .btn.ghost{color:#fff;border-color:rgba(255,255,255,.55)}
   .text .fine{color:#8fb1aa;max-width:560px;margin-left:auto;margin-right:auto}
   .text .fine a{text-decoration:underline}
-__TEXT_DEMO_CSS__
 
   /* ---------- 4. brokers: one oversized number ---------- */
   .brokers{padding-bottom:110px}
@@ -1147,9 +1146,6 @@ __TEXT_DEMO_CSS__
   .quote-who span{display:block;font-weight:500;color:var(--mute);font-size:14.5px;margin-top:2px}
   .quote-src{margin-top:14px;font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
   .final-sec{padding-bottom:110px}
-  /* ---------- 3b. text an offer, slim: the demo phone, static (2026-11-12) ---------- */
-  .phone-solo{display:flex;justify-content:center;margin-top:52px}
-  .phone-solo .td-phone{position:relative;left:auto;top:auto;flex:none}
   .text .sub a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
   @media (max-width:734px){
     .steps,.desk-cards{grid-template-columns:1fr;margin-top:40px}
@@ -1157,7 +1153,6 @@ __TEXT_DEMO_CSS__
     .quotes-grid{grid-template-columns:1fr;margin-top:40px}
     .quotes{padding-bottom:72px}
     .final-sec{padding-bottom:72px}
-    .phone-solo{margin-top:40px}
   }
 
   /* ---------- mobile (734px break) ---------- */
@@ -1491,20 +1486,14 @@ __SITE_NAV__
      the homepage on 2026-11-22 at the owner's direction; that product
      itself stays live in the dashboard. -->
 <section class="desk">
-  <div class="eyebrow">One desk, two tools</div>
-  <h2>Check first.<br>Then take it further.</h2>
+  <div class="eyebrow">Start here</div>
+  <h2>Check first.<br>It&rsquo;s free.</h2>
   <div class="desk-cards">
     <div class="desk-card">
       <span class="tag g">FREE &middot; START HERE</span>
       <h3>TC Check</h3>
       <p>The error-checker above. Where every visitor starts, and where the free 20&#8209;file broker audit starts too.</p>
       <a class="link" href="/tc-check" data-evt="home_tools_check">Check a contract</a>
-    </div>
-    <div class="desk-card">
-      <span class="tag g">AGENT PLAN</span>
-      <h3>Text an Offer</h3>
-      <p>Text the terms, reply YES, get a filled draft back.</p>
-      <a class="link" href="#text" data-evt="home_tools_text">How texting works</a>
     </div>
   </div>
 </section>
@@ -1594,44 +1583,6 @@ __SITE_NAV__
   <p class="partner-line">On the Brokerage plan, every executed contract forwarded or uploaded is checked and kept <strong>5 years</strong>, searchable by address. <a href="/guides/broker-record-retention-texas" data-evt="home_retention_guide">The full retention guide</a> &middot; <a href="/archive" data-evt="home_retention_archive">How the archive works</a></p>
 </section>
 
-<!-- 3. TEXT AN OFFER: slim band (2026-11-12) -- the three-tools card
-     above plus this phone is the whole homepage pitch; the full demo and
-     walkthrough live on /text-an-offer. The phone below is the demo's own
-     mock (text_demo.py classes) showing the finished conversation. -->
-<section class="text" id="text">
-  <div class="eyebrow">Also from TxtAnOffer: Text an offer</div>
-  <h2>Text the terms.<br>Get a filled draft back.</h2>
-  <p class="sub">Text the price, down payment, closing days and address to <a href="sms:+18338970333" data-evt="workflow_offer_sms">(833) 897-0333</a>, reply YES, and the filled draft comes back ready to review.</p>
-  <div class="phone-solo">
-    <div class="td-phone"><div class="td-screen"><div class="td-island"></div>
-      <div class="td-who"><div class="td-av">t</div><b>TxtAnOffer</b>(833) 897-0333</div>
-      <div class="td-thread">
-        <div class="td-time">Today 9:41 AM</div>
-        <div class="td-bub td-me">725k 3% 21day 123 Main St, Austin, TX</div>
-        <div class="td-bub td-them">TxtAnOffer: got it.
-
-123 Main St, Austin, TX
-Price $725,000, 3% down ($21,750)
-Loan $703,250
-Earnest $7,250, option fee $250
-Closing Mon, Nov 16, 2026 (21 days, moved off the weekend)
-
-Reply YES to create the TREC draft, or text a correction (ex: "make it 820k").</div>
-        <div class="td-time">Today 9:42 AM</div>
-        <div class="td-bub td-me">YES</div>
-        <div class="td-bub td-them">Your TREC draft for 123 Main St is ready.
-
-Review and email it: <u>txtanoffer.com/review/&hellip;</u>
-
-Includes TREC 20-19, 40-11 Financing Addendum, 61-0 Water Disclosure and IABS. Draft only: review every page before signing.</div>
-      </div>
-      <div class="td-composer"><div class="td-field"></div>
-        <div class="td-send"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div></div>
-    </div></div>
-  </div>
-  <p class="fine">By texting, you agree to receive SMS replies and reminders about your offers, plus up to 2 tips on the free trial. Reply STOP to opt out, HELP for help. Msg frequency varies. Msg &amp; data rates may apply. <a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a></p>
-</section>
-
 <!-- 5. TRUST: one promise, then what's protected (see _home_trust) -->
 __HOME_TRUST__
 
@@ -1648,7 +1599,7 @@ __HOME_TRUST__
     <div class="tile price">
       <span class="tag g">AGENT</span>
       <div class="big">$40<small>/mo</small></div>
-      <p>Draft offers by text, with deadline tracking on every deal. First 3 offers free.</p>
+      <p>Deadline tracking on every deal, plus the deal notepad.</p>
     </div>
     <div class="tile price">
       <span class="tag g">BROKERAGE</span>
@@ -1717,10 +1668,9 @@ __PWA_JS__
 </html>
 """
     html = (html.replace("__SITE_CHROME_CSS__", _SITE_CHROME_CSS)
-                .replace("__SITE_NAV__", _site_nav(text_href="#text"))
+                .replace("__SITE_NAV__", _site_nav(text_href="/text-an-offer"))
                 .replace("__SITE_FOOTER__", _SITE_FOOTER)
                 .replace("__HOME_TRUST__", _home_trust())
-                .replace("__TEXT_DEMO_CSS__", text_demo.CSS)
                 .replace("__HOME_SAMPLE_JS__", HOME_SAMPLE_JS)
                 .replace("__RETENTION_JS__", RETENTION_JS)
                 .replace("__NOTEPAD_JS__", NOTEPAD_JS)
