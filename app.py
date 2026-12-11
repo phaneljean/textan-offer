@@ -32,7 +32,7 @@ from pdf_validator import validate_offer_pdf
 from amendment import fill_amendment_pdf, amended_closing_line
 from agent_profiles import get_agent_profile, save_agent_profile, find_by_email, get_emails_for_phones
 from subscriptions import can_generate_offer, increment_offer_count, activate_subscription, deactivate_subscription, get_user, create_user, FREE_OFFER_LIMIT, is_admin_phone, has_professional_access, has_notepad_access
-from analytics import _is_internal_traffic
+from analytics import _is_internal_traffic, subscription_amount_cents
 from analytics import track_event, get_conversion_metrics, get_revenue_metrics, get_recent_sms, get_recent_sms_failures, get_last_blocked_state, get_waitlist_signups, get_signups_by_source, get_signup_details, get_landing_visits_by_source, get_tc_check_summary, get_recent_tc_check_email_senders, get_tc_check_count_for_sender, get_tc_check_repeat_senders, get_tc_check_bulk_summary, get_brokerage_alert_delivery, get_daily_funnel, get_top_referrers, set_internal_visitor, get_engagement_by_device, get_recent_email_send_failures, get_recent_visitors, get_co_tool_usage, get_headline
 from analytics import get_engagement_by_source, CHECK_CTA_EVENTS, SAMPLE_CTA_EVENTS, BOOK_CALL_EVENTS, DROPZONE_INTERACT_EVENT
 from integrations import send_offer_email, fire_webhook, save_webhook, get_webhook, delete_webhook, send_to_docusign, send_plain_email, send_html_email
@@ -6747,6 +6747,8 @@ def pricing():
 <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Fraunces:opsz,wght@9..144,300&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Fraunces:opsz,wght@9..144,300&display=swap" rel="stylesheet"></noscript>
 <style>
   :root {
+    /* the site chrome's names for the same sage palette */
+    --green:#476B5A; --ink:#111; --mute:#6e6e73; --gray:#F1F5F1; --line:#e1e8e2;
     /* light sage (2026-12-10), the homepage's palette */
     --bg: #F1F5F1;
     --bg-card: #fff;
@@ -6764,6 +6766,7 @@ def pricing():
     --transition: all 0.2s ease;
   }
   * { margin:0; padding:0; box-sizing:border-box; }
+  __SITE_CHROME_CSS__
   body {
     font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
     background:var(--bg);
@@ -6774,29 +6777,8 @@ def pricing():
   }
   a { color:inherit; text-decoration:none; }
 
-  /* Nav */
-  .nav {
-    display:flex;align-items:center;justify-content:space-between;
-    padding:1rem 2rem;position:sticky;top:0;
-    background:rgba(255,255,255,0.85);backdrop-filter:blur(20px);
-    -webkit-backdrop-filter:blur(20px);
-    border-bottom:1px solid var(--border);z-index:100;
-  }
-  .nav-left {display:flex;align-items:center;gap:0.6rem;font-weight:700;font-size:1.1rem;letter-spacing:-0.02em;color:var(--text);}
-  .nav-logo {width:34px;height:34px;border-radius:22%;overflow:hidden;}
-  .nav-logo img {width:100%;height:100%;object-fit:contain;}
-  .nav-links {display:flex;gap:2rem;font-size:0.875rem;font-weight:500;color:var(--text-muted);}
-  .nav-links a {transition:var(--transition);}
-  .nav-links a:hover {color:var(--text);}
-  .nav-cta {
-    background:var(--accent);color:#fff;padding:0.55rem 1.35rem;border-radius:9999px;
-    font-size:0.875rem;font-weight:600;text-decoration:none;display:inline-block;
-    transition:var(--transition);
-  }
-  .nav-cta:hover {transform:scale(1.05);box-shadow:0 0 24px rgba(11,93,82,0.3);}
-  .nav-toggle { display: none; flex-direction: column; justify-content: center; gap: 5px; width: 34px; height: 34px; background: none; border: none; cursor: pointer; padding: 0; }
-  .nav-toggle span { display: block; width: 100%; height: 2px; background: var(--text); border-radius: 2px; }
-
+  /* Nav: the site-wide nav (_site_nav + _SITE_CHROME_CSS) since 2026-12-10;
+     its own old nav rules are gone. */
   /* Header */
   .page-header {text-align:center;padding:4rem 2rem 3rem;max-width:700px;margin:0 auto;}
   .page-header h1 {font-size:2.75rem;font-weight:800;letter-spacing:-0.03em;margin-bottom:0.75rem;color:var(--text);}
@@ -6889,20 +6871,9 @@ def pricing():
   .footer-note a {color:var(--accent-dark);}
   .footer-note a:hover {text-decoration:underline;}
 
-  .nav-cta {white-space:nowrap;}
-  @media(max-width:480px) { .nav-cta {display:none;} }
   @media(max-width:600px) {
     .page-header h1 {font-size:2rem;}
     .pricing-grid {padding:0 1rem 2rem;}
-    .nav-toggle { display: flex; }
-    .nav-links {
-      display: none; position: absolute; top: 100%; left: 0; right: 0;
-      flex-direction: column; gap: 0; padding: 0.5rem 1.25rem 1.25rem;
-      background: #fff; border-bottom: 1px solid rgba(15,31,47,0.08);
-    }
-    .nav-links.open { display: flex; }
-    .nav-links a { padding: 0.75rem 0; border-bottom: 1px solid rgba(15,31,47,0.08); }
-    .nav-links a:last-child { border-bottom: none; }
   }
   /* ---------- /pricing in the homepage's light sage system (2026-12-10,
      Phanel): white page, the header and cards on a rounded 24px sage panel,
@@ -6948,32 +6919,7 @@ def pricing():
 </head>
 <body>
 
-<nav class="nav">
-  <a href="/" class="nav-left">
-    <img src="/static/logo-wordmark.png?v=2" alt="TxtAnOffer" style="height:26px;width:auto;display:block;">
-  </a>
-  <div class="nav-links" id="navLinks">
-    <a href="/#how">How it works</a>
-    <a href="/pricing">Pricing</a>
-    <a href="/faq">FAQ</a>
-    <a href="/login">Log In</a>
-  </div>
-  <a href="/tc-check" class="nav-cta" data-evt="nav_check_cta">Check a file free</a>
-  <button class="nav-toggle" id="navToggle" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
-</nav>
-<script>
-(function(){
-  var t=document.getElementById('navToggle'), l=document.getElementById('navLinks');
-  if(!t||!l) return;
-  t.addEventListener('click', function(){
-    var open = l.classList.toggle('open');
-    t.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-  l.querySelectorAll('a').forEach(function(a){
-    a.addEventListener('click', function(){ l.classList.remove('open'); t.setAttribute('aria-expanded','false'); });
-  });
-})();
-</script>
+__SITE_NAV__
 
 <div class="price-panel">
 <div class="page-header">
@@ -7081,6 +7027,7 @@ __SITE_FOOTER__
                     f'<button type="submit" class="sub-link">Ready now? Subscribe &mdash; ${BROKERAGE_PRICE_USD}/mo</button></form>')
     html = html.replace("__BROKERAGE_SUB__", '<div class="plan-sub">' + " &middot; ".join(subs) + '</div>')
     html = html.replace("__FOUNDING_LINE__", FOUNDING_BROKER_LINE).replace("__SITE_FOOTER__", _SITE_FOOTER)
+    html = html.replace("__SITE_CHROME_CSS__", _SITE_CHROME_CSS).replace("__SITE_NAV__", _site_nav())
     html = html.replace("__AGENT_CARD__", _PRICING_AGENT_CARD if request.args.get("plan") == "agent" else "")
     import re as _re
     src = _re.sub(r"[^a-zA-Z0-9_-]", "", request.args.get("src", ""))[:60]
@@ -7266,6 +7213,34 @@ def success():
 """
 
 
+def brokerage_welcome_email(brokerage_name: str, join_code: str, base_url: str):
+    """Subject and plain-text body of the email a self-serve Brokerage
+    checkout sends (Stripe webhook). Rewritten 2026-12-10 for what the plan
+    is now: TC Check for the roster, bulk checks with the join code, the
+    forward-to-archive path, and the dashboard."""
+    # DORMANT 2026-12-10 (Phanel): Text an offer is hidden, so the email no
+    # longer tells agents to text offers with the join code as a prefix
+    # ("<code> 725k 3% 21day 123 Main St"), to enter it at /signup, that
+    # drafted offers auto-email the broker, or that blockers get texted to
+    # the payer's phone (that SMS alert path itself is unchanged). Revive:
+    # git show 11306e2:app.py, the old send_plain_email body in the webhook.
+    body = (
+        f"Your brokerage join code: {join_code}\n\n"
+        f"What {brokerage_name} gets on the Brokerage plan:\n\n"
+        f"- TC Check for your whole roster: your agents and TC check a filled TREC or Colorado "
+        f"contract free at {base_url}/tc-check before it goes to title.\n"
+        f"- Bulk checks with your join code: up to 200 closed files per batch at {base_url}/tc-check/bulk.\n"
+        f"- Forward and archive: forward executed contracts to tc@check.txtanoffer.com from the email on "
+        f"your account; each one is checked and kept 5 years, searchable by address. "
+        f"How it works: {base_url}/archive\n"
+        f"- Your dashboard (roster, Transaction Workspace and contract archive): "
+        f"{base_url}/broker/dashboard/{join_code}\n\n"
+        f"Keep this email -- the join code is also your dashboard link's access key.\n\n"
+        f"Questions? Reply here or write support@txtanoffer.com; a real person answers."
+    )
+    return f"{brokerage_name} is set up on TxtAnOffer", body
+
+
 @app.route("/webhook", methods=["POST"])
 def stripe_webhook():
     """Handle Stripe webhooks for subscription events"""
@@ -7295,13 +7270,17 @@ def stripe_webhook():
         session_metadata = session.get('metadata') or {}
         plan = session_metadata.get('plan', 'starter')
         checkout_source = session_metadata.get('source') or ''
+        checkout_offer = session_metadata.get('offer') or ''
 
-        # Activate subscription on agent's phone number
+        # Activate subscription on agent's phone number, with the monthly
+        # amount Stripe really charges (2026-12-10: MRR sums these).
         if customer_phone:
             user = get_user(customer_phone)
             if not user:
                 create_user(customer_phone)
-            activate_subscription(customer_phone, customer_id, subscription_id, plan=plan)
+            activate_subscription(customer_phone, customer_id, subscription_id, plan=plan,
+                                  amount_cents=subscription_amount_cents(subscription_id),
+                                  offer=checkout_offer)
 
         # The brokerage plan self-provisions: a paid checkout creates the
         # brokerage account, links whoever paid (if they gave a phone) as
@@ -7320,27 +7299,9 @@ def stripe_webhook():
                 if customer_phone:
                     link_user_to_brokerage(customer_phone, brokerage["id"])
                 if customer_email:
-                    sms_alert_line = (
-                        f"We'll also text {customer_phone} the moment one of your agents' offers has "
-                        f"a blocker (missing county, title company, escrow agent, etc.) -- reply STOP on "
-                        f"that number anytime to turn texted alerts off; the email alerts above keep going.\n\n"
-                        if customer_phone else ""
-                    )
-                    send_plain_email(
-                        customer_email,
-                        f"{brokerage_name} is set up on TxtAnOffer",
-                        (
-                            f"Your brokerage join code: {brokerage['join_code']}\n\n"
-                            f"Give this to your agents. On their first offer, they text it as a prefix:\n"
-                            f"{brokerage['join_code']} 725k 3% 21day 123 Main St\n\n"
-                            f"Or they can enter it at signup: {request.host_url.rstrip('/')}/signup\n\n"
-                            f"Once linked, every offer they draft auto-emails this address with the PDF "
-                            f"and a compliance check -- no login needed. {sms_alert_line}"
-                            f"To browse the full roster and "
-                            f"activity, use: {request.host_url.rstrip('/')}/broker/dashboard/{brokerage['join_code']}\n\n"
-                            f"Keep this email -- the join code is also your dashboard link's access key."
-                        ),
-                    )
+                    subject, body = brokerage_welcome_email(brokerage_name, brokerage["join_code"],
+                                                            request.host_url.rstrip("/"))
+                    send_plain_email(customer_email, subject, body)
                 track_event("brokerage_created", customer_phone, {
                     "brokerage_id": brokerage["id"], "name": brokerage_name, "via": "stripe_checkout",
                     "source": checkout_source or "direct",
@@ -7707,7 +7668,7 @@ not from your own addresses or @txtanoffer.com (junk senders and no-PDF emails e
 
 <section>
   <h2>Revenue</h2>
-  <p class="line"><strong>{revenue['active_subscribers']}</strong> active subscribers &middot; MRR <strong>${revenue['mrr']:,}</strong> &middot; ARR ${revenue['arr']:,}</p>
+  <p class="line"><strong>{revenue['active_subscribers']}</strong> active subscribers &middot; MRR <strong>${revenue['mrr']:,}</strong> &middot; ARR ${revenue['arr']:,}{(' &middot; ' + str(revenue.get('estimated_subscribers', 0)) + ' at list price (Stripe amount unknown)') if revenue.get('estimated_subscribers') else ''}{(' &middot; ' + str(revenue.get('unpriced_subscribers', 0)) + ' Professional not in MRR (price unknown)') if revenue.get('unpriced_subscribers') else ''}</p>
   <p class="line">SMS signups (30 days): <strong>{metrics['signups']}</strong> (phones that generated an offer) &rarr; {metrics['conversions']} paid</p>
   {('<details style="margin-top:6px;"><summary style="font-weight:400;font-size:13px;">Signups by source (30 days)</summary>' + _table(["Source", "Signups"], signup_rows, "") + '</details>') if signup_rows else ''}
 </section>

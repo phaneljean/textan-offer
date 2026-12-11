@@ -415,27 +415,87 @@ def get_conversion_metrics(days: int = 30) -> dict:
         "avg_offers_per_user": round(total_offers / signups, 1) if signups > 0 else 0,
     }
 
+# Public list prices, cents/month, used only when a subscription's real
+# Stripe amount is unknown (no Stripe key, or Stripe unreachable). The
+# Professional plan's price isn't recorded anywhere in code, so it has no
+# fallback: such a sub counts as "unpriced", never as a guessed number.
+_FALLBACK_PLAN_CENTS = {"starter": 4000, "brokerage": 14900}
+_FOUNDING_CENTS = 9900
+
+
+def subscription_amount_cents(subscription_id: str):
+    """What Stripe charges this subscription per month, in cents: the sum
+    of its items' unit_amount x quantity, monthly Prices only. None when it
+    can't be read (no key, no id, API error, non-monthly price)."""
+    if not subscription_id:
+        return None
+    try:
+        import stripe
+        if not stripe.api_key:
+            return None
+        sub = stripe.Subscription.retrieve(subscription_id)
+        total = 0
+        for item in sub["items"]["data"]:
+            price = item["price"]
+            if (price.get("recurring") or {}).get("interval") != "month" or price.get("unit_amount") is None:
+                return None
+            total += int(price["unit_amount"]) * int(item.get("quantity") or 1)
+        return total
+    except Exception as e:
+        print(f"[MRR] subscription amount lookup failed for {subscription_id}: {e}")
+        return None
+
+
 def get_revenue_metrics() -> dict:
-    """Calculate revenue metrics"""
+    """MRR from what each active subscription really pays (2026-12-10; it
+    was active_subs x $49 for every plan). Per sub: the amount recorded at
+    checkout; else Stripe's live amount (then saved, so old subs -- e.g.
+    legacy $349 Brokerage -- backfill once); else the plan's list price,
+    counted in "estimated_subscribers"; Professional with no known amount
+    is left out of MRR and counted in "unpriced_subscribers"."""
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
+    try:
+        cursor.execute("""
+            SELECT phone, plan, stripe_subscription_id, plan_amount_cents, plan_offer
+            FROM users WHERE is_subscribed = 1
+        """)
+        rows = cursor.fetchall()
+    except sqlite3.OperationalError:
+        # Pre-migration DB (no amount columns yet): every sub is unknown.
+        cursor.execute("SELECT phone, plan, stripe_subscription_id, NULL, NULL FROM users WHERE is_subscribed = 1")
+        rows = cursor.fetchall()
 
-    cursor.execute("""
-        SELECT COUNT(*)
-        FROM users
-        WHERE is_subscribed = 1
-    """)
-    active_subs = cursor.fetchone()[0]
-
+    total_cents = 0
+    estimated = unpriced = 0
+    for phone, plan, sub_id, cents, offer in rows:
+        if cents is None:
+            cents = subscription_amount_cents(sub_id)
+            if cents is not None:
+                try:
+                    cursor.execute("UPDATE users SET plan_amount_cents = ? WHERE phone = ?", (cents, phone))
+                except sqlite3.OperationalError:
+                    pass
+        if cents is None:
+            if plan == "brokerage" and offer == "founding":
+                cents = _FOUNDING_CENTS
+            else:
+                cents = _FALLBACK_PLAN_CENTS.get(plan or "starter")
+            if cents is None:
+                unpriced += 1
+                continue
+            estimated += 1
+        total_cents += cents
+    conn.commit()
     conn.close()
 
-    mrr = active_subs * 49
-    arr = mrr * 12
-
+    mrr = round(total_cents / 100)
     return {
-        "active_subscribers": active_subs,
+        "active_subscribers": len(rows),
         "mrr": mrr,
-        "arr": arr,
+        "arr": mrr * 12,
+        "estimated_subscribers": estimated,
+        "unpriced_subscribers": unpriced,
     }
 
 PWA_EVENT_TYPES = ("pwa_install_accepted", "pwa_installed", "pwa_standalone_launch")

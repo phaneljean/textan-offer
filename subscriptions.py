@@ -43,6 +43,14 @@ def init_db():
         cursor.execute("ALTER TABLE users ADD COLUMN brokerage_id INTEGER")
     except sqlite3.OperationalError:
         pass  # column already exists
+    # What Stripe actually charges this subscription each month, in cents,
+    # and the offer it was bought under ("founding" or ""), recorded at
+    # checkout (2026-12-10) so MRR sums real prices instead of guessing.
+    for col in ("plan_amount_cents INTEGER", "plan_offer TEXT"):
+        try:
+            cursor.execute(f"ALTER TABLE users ADD COLUMN {col}")
+        except sqlite3.OperationalError:
+            pass  # column already exists
 
     conn.commit()
     conn.close()
@@ -155,8 +163,11 @@ def increment_offer_count(phone: str) -> int:
 
     return new_count
 
-def activate_subscription(phone: str, stripe_customer_id: str, stripe_subscription_id: str, plan: str = "starter"):
-    """Mark user as subscribed on the given plan (starter/professional/brokerage)."""
+def activate_subscription(phone: str, stripe_customer_id: str, stripe_subscription_id: str, plan: str = "starter",
+                          amount_cents=None, offer: str = ""):
+    """Mark user as subscribed on the given plan (starter/professional/brokerage).
+    amount_cents is the monthly amount Stripe charges (None if unknown;
+    analytics then looks it up), offer is e.g. "founding"."""
     if plan not in ("starter", "professional", "brokerage"):
         plan = "starter"
     conn = sqlite3.connect(DB_PATH)
@@ -169,9 +180,11 @@ def activate_subscription(phone: str, stripe_customer_id: str, stripe_subscripti
             stripe_customer_id = ?,
             stripe_subscription_id = ?,
             plan = ?,
+            plan_amount_cents = ?,
+            plan_offer = ?,
             updated_at = ?
         WHERE phone = ?
-    """, (stripe_customer_id, stripe_subscription_id, plan, now, phone))
+    """, (stripe_customer_id, stripe_subscription_id, plan, amount_cents, offer or "", now, phone))
 
     conn.commit()
     conn.close()
