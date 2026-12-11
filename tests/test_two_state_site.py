@@ -86,7 +86,9 @@ class TwoStatePages(unittest.TestCase):
                     "on the free trial. Reply STOP to opt out, HELP for help. Msg frequency varies. Msg &amp; data rates may apply.")
         self.assertNotIn(expected, self.get("/?state=co"))
         self.assertIn(expected, self.get("/text-an-offer"))
-        self.assertIn(expected, self.get("/brokers"))
+        # 2026-12-10: Text an offer dormant; /brokers lost its SMS workflow
+        # section and with it the disclosure.
+        self.assertNotIn(expected, self.get("/brokers"))
 
 
 class ColoradoSample(unittest.TestCase):

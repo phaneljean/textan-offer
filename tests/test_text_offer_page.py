@@ -52,8 +52,10 @@ class TextOfferPage(unittest.TestCase):
         self.assertIn("text_learn_more", app_module._ENGAGEMENT_TYPES)
 
     def test_in_sitemap(self):
-        self.assertIn("<loc>https://txtanoffer.com/text-an-offer</loc>",
-                      self.client.get("/sitemap.xml").get_data(as_text=True))
+        # 2026-12-10: Text an offer is dormant; the page is noindex and out
+        # of the sitemap, still reachable for existing users.
+        self.assertNotIn("<loc>https://txtanoffer.com/text-an-offer</loc>",
+                         self.client.get("/sitemap.xml").get_data(as_text=True))
 
     def test_consent_line_on_text_offer_page_only(self):
         # The consent line used to mirror onto the homepage band; the band
@@ -153,7 +155,8 @@ class TextOfferPage(unittest.TestCase):
 
     def test_price_claims(self):
         self.assertEqual(FREE_OFFER_LIMIT, 3)
-        pricing = self.client.get("/pricing", headers=UA).get_data(as_text=True)
+        # The Agent card lives on /pricing?plan=agent since 2026-12-10.
+        pricing = self.client.get("/pricing?plan=agent", headers=UA).get_data(as_text=True)
         self.assertIn("$40", pricing)
         self.assertIn("First 3 offers free", pricing)
 

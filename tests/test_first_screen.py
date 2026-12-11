@@ -90,8 +90,12 @@ class TcCheckFirstScreen(unittest.TestCase):
         self.assertNotIn('id="titleLine"', html)
         self.assertEqual([r[0] for r in _strip_rows(html, "tx")], ["price", "november31", "email"])
         self.assertEqual([r[0] for r in _strip_rows(html, "co")], ["price", "loan", "holiday"])
-        for key in ("tc_eyebrow", "tc_h1", "tc_sub_tx", "tc_sub_co", "tc_sample_btn", "tc_strip_label_tx", "tc_strip_label_co"):
+        for key in ("tc_eyebrow", "tc_sub_tx", "tc_sub_co", "tc_sample_btn", "tc_strip_label_tx", "tc_strip_label_co"):
             self.assertIn(COPY[key], html, key)
+        # The H1 is two-tone since 2026-12-10 (a span around its second
+        # clause): same words once the tags are dropped.
+        h1 = re.search(r"<h1>(.*?)</h1>", html, re.S).group(1)
+        self.assertEqual(re.sub(r"<[^>]+>", "", h1), COPY["tc_h1"])
         self.assertIn("123 Main St", COPY["tc_strip_label_tx"])
 
     def test_drop_box_first_then_sample_button_then_strip(self):
@@ -252,7 +256,9 @@ class PricingFormsTest(unittest.TestCase):
         # The Notepad is an Agent-plan feature (Baptiste's 2026-11-11 tier
         # call); /pricing must say so, in this order, above the draft lines,
         # and Brokerage must read as Agent + the team layer.
-        html = _get("/pricing")
+        # 2026-12-10: Text an offer dormant; the Agent card shows only on
+        # /pricing?plan=agent (the SMS paywall link), same lines.
+        html = _get("/pricing?plan=agent")
         start = html.find('id="individual"')
         card = html[start:html.find('</ul>', start)]
         lines = ("Deal Notepad: notes become a Deal Sheet", "Saved transaction notes",
@@ -262,7 +268,7 @@ class PricingFormsTest(unittest.TestCase):
         self.assertEqual(pos, sorted(pos))
         bstart = html.find('id="brokerage"')
         bcard = html[bstart:html.find('</ul>', bstart)]
-        for line in ("Everything in Agent, plus:", "Team workspace for your roster",
+        for line in ("Team workspace for your roster",
                      "kept 5 years, searchable by address"):
             self.assertIn(line, bcard)
 
@@ -277,5 +283,8 @@ class PricingFormsTest(unittest.TestCase):
         self.assertNotIn("Deal Notepad and Deal Sheet, saved notes", html)
         self.assertNotIn("Draft offers by text, with deadline tracking on "
                          "every deal. First 3 offers free.", html)
-        self.assertIn("Deadline tracking on every deal, plus the deal "
-                      "notepad.", html)
+        # Superseded 2026-12-10: the Agent tile came off the homepage with
+        # Text an offer (dormant); Brokerage is $149 with the founding line.
+        self.assertNotIn("Deadline tracking on every deal, plus the deal "
+                         "notepad.", html)
+        self.assertIn("$149", html)

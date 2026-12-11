@@ -101,7 +101,9 @@ class AboutPage(unittest.TestCase):
                       "Colorado real estate:", self.html)
         self.assertIn('<a href="/tc-check" data-evt="about_check_cta">'
                       'TC Check</a>', self.html)
-        self.assertIn('<a href="/#notepad">Deal Notepad</a>', self.html)
+        # 2026-12-10: the "draft offers by text ... Deal Notepad" clause came
+        # off with Text an offer (dormant).
+        self.assertNotIn('<a href="/#notepad">Deal Notepad</a>', self.html)
 
     def test_in_sitemap(self):
         sitemap = _get("/sitemap.xml")
