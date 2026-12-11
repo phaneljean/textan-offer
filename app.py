@@ -322,6 +322,8 @@ _ENGAGEMENT_TYPES = ("js_ok", "upload_picked", "upload_failed_rejected", "upload
                      # homepage forms list Farm & Ranch item links to the
                      # 25-17 guide, 2026-12-01
                      "home_forms_2517",
+                     # homepage "what TC Check reads" form tiles, 2026-12-10
+                     "home_form_tile",
                      # PWA install tracking, 2026-11-11 (see PWA_JS)
                      "pwa_install_accepted", "pwa_installed", "pwa_standalone_launch",
                      # Deal Notepad pages, 2026-11-11
@@ -881,16 +883,24 @@ def index():
   </script>
   <link rel="icon" href="/static/favicon.ico?v=2" type="image/x-icon">
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#0b5d52">
+  <meta name="theme-color" content="#476B5A">
   <link rel="apple-touch-icon" href="/static/pwa/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Fraunces:opsz,wght@9..144,300&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Fraunces:opsz,wght@9..144,300&display=swap" rel="stylesheet"></noscript>
   <style>
-  /* One accent: brand green #0b5d52. Red appears only inside product findings. */
+  /* One accent: brand sage #476B5A (was forest #0b5d52 until 2026-12-10,
+     Phanel: "no more dark green, sage is the answer"). White on it 6.0:1,
+     it on --sage 5.4:1. Red appears only inside product findings.
+     Light sage restyle (2026-12-10, Phanel-approved, inspired by the calm
+     look of sesamecare.com, none of its assets): --gray is a pale sage so
+     the alternating bands read green-tinted, --sage is the hero panel,
+     --body the reading color. Contrast checked: #404040 on --sage 9.4:1,
+     --mute on --sage 4.6:1. */
   :root{
-    --green:#0b5d52; --green-deep:#0a3f3a; --ink:#1d1d1f; --mute:#6e6e73;
-    --gray:#f5f5f7; --line:#e3e3e6; --red:#c62828; --amber:#9a6200;
+    --green:#476B5A; --green-deep:#3F5F50; --ink:#111; --mute:#6e6e73;
+    --gray:#f3f6f3; --line:#e1e8e2; --red:#c62828; --amber:#9a6200;
+    --sage:#F1F5F1; --body:#404040;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
@@ -902,14 +912,17 @@ def index():
 
   /* ---------- shared type scale (3 sizes only) ---------- */
   section{padding:110px 22px 0;text-align:center;overflow:hidden}
-  .eyebrow{font-size:19px;font-weight:600;color:var(--green);margin-bottom:10px}
-  h1{font-size:80px;line-height:1.04;letter-spacing:-.035em;font-weight:800}
-  h2{font-size:56px;line-height:1.07;letter-spacing:-.03em;font-weight:800}
-  .sub{font-size:24px;line-height:1.35;color:var(--mute);font-weight:500;max-width:680px;margin:18px auto 0}
+  .eyebrow{font-size:15px;font-weight:500;color:var(--green);margin-bottom:12px}
+  h1{font-size:80px;line-height:1.04;letter-spacing:-.035em;font-weight:700}
+  h2{font-size:56px;line-height:1.07;letter-spacing:-.03em;font-weight:700}
+  .sub{font-size:20px;line-height:1.5;color:var(--body);font-weight:450;max-width:680px;margin:18px auto 0}
   .ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:30px}
-  .btn{display:inline-block;font-size:17px;font-weight:600;padding:13px 26px;border-radius:980px;border:1.5px solid var(--green)}
+  .btn{display:inline-block;font-size:17px;font-weight:650;padding:13px 26px;border-radius:9999px;border:1px solid var(--green);transition:background-color .15s,color .15s}
   .btn.solid{background:var(--green);color:#fff}
-  .btn.ghost{color:var(--green)}
+  .btn.solid:hover{background:var(--green-deep);border-color:var(--green-deep)}
+  .btn.ghost{background:#fff;color:var(--green)}
+  .btn.ghost:hover{background:var(--sage)}
+  .btn:focus-visible{outline:3px solid #d8b45a;outline-offset:2px}
   .link{font-size:19px;color:var(--green);font-weight:600}
   .link:after{content:" \\203A"}
   .fine{font-size:13px;color:var(--mute);margin-top:18px}
@@ -926,7 +939,7 @@ def index():
   .scrawl{font:italic 700 24px "Bradley Hand","Segoe Print",cursive;color:var(--red);text-align:right;margin-top:8px;transform:rotate(-4deg)}
   .card{position:absolute;right:0;top:0;width:520px;background:#fff;color:var(--ink);border-radius:22px;text-align:left;overflow:hidden;
         box-shadow:0 40px 80px -24px rgba(10,63,58,.35),0 0 0 1px rgba(0,0,0,.04)}
-  .card-h{background:var(--green-deep);display:flex;justify-content:space-between;align-items:center;padding:16px 22px}
+  .card-h{background:var(--green);display:flex;justify-content:space-between;align-items:center;padding:16px 22px}
   .card-h img{height:17px;width:auto}
   .card-h span{font-size:11px;font-weight:700;letter-spacing:.1em;color:#cfe3df}
   .card-b{padding:20px 22px 8px}
@@ -972,38 +985,33 @@ def index():
      No customer counts exist to claim; the bar states what the product
      does and what the public sample shows. */
   .proofbar{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:64px;padding:26px 22px 30px}
-  /* ---------- 1b. title-desk hero (2026-11-22, Baptiste's direction
-     from the 2026-11-18 mock): the hero sits on a title company's desk.
-     Deep-green desk, cream type, gold accents; the sample stage becomes
-     an escrow folder with the report page on it, a red MUST FIX stamp
-     and the deadline sheet pinned below. All hero mechanics unchanged:
-     state switch, CTAs, the live sample card and its scan animation. */
-  .hero{background:#0f2e2a;color:#f4efe3;padding-bottom:84px}
+  /* ---------- 1b. hero on a light sage panel (2026-12-10, replaces the
+     2026-11-22 dark title-desk hero; Phanel-approved restyle). The hero
+     is one rounded 24px sage panel on white; near-black 700 headline with
+     its second line in a light free serif (Fraunces 300), #404040 body,
+     pill buttons in the nav's brand green. The escrow folder, stamp and
+     pinned deadline sheet stay as the product visual. All hero mechanics
+     unchanged: state switch, CTAs, the live sample card and its scan
+     animation, every data-evt. */
+  .hero{background:var(--sage);color:var(--ink);margin:12px;border-radius:24px;padding-bottom:72px}
   .desk-grid{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(330px,.9fr) minmax(430px,1.1fr);gap:48px;align-items:start;text-align:left}
-  .hero .eyebrow{color:#d8b45a;letter-spacing:.14em}
-  .hero h1{font-family:Inter,-apple-system,system-ui,sans-serif;font-weight:800;font-size:54px;line-height:1.07;letter-spacing:-.03em;color:#faf6ea}
-  .hero .sub{color:#ddd6c2;margin-left:0;font-size:20px;max-width:52ch}
-  .hero .state-switch{background:rgba(244,239,227,.10)}
-  .hero .state-switch button{color:#cfc7ae}
-  .hero .state-switch button small{color:#9d9377}
-  .hero .state-switch button[aria-pressed="true"]{background:#f4efe3;color:#0f2e2a;box-shadow:none}
-  .hero .state-switch button[aria-pressed="true"] small{color:#5d6a66}
+  .hero .eyebrow{color:var(--green)}
+  .hero h1{font-family:Inter,-apple-system,system-ui,sans-serif;font-weight:700;font-size:60px;line-height:1.06;letter-spacing:-.03em;color:var(--ink)}
+  .hero h1 .h1-serif{display:block;font-family:Fraunces,Georgia,"Times New Roman",serif;font-weight:300;font-style:normal;letter-spacing:-.02em}
+  .hero .sub{color:var(--body);margin-left:0;font-size:19px;max-width:52ch}
   .hero .forms{justify-content:flex-start;margin-left:0}
-  .hero .forms li{border-left-color:rgba(244,239,227,.25)}
-  .hero .forms span{color:#f4efe3}
-  .hero .forms small{color:#bdb49a}
-  .hero .forms small b{color:#d8b45a}
+  .hero .forms li{border-left-color:#cfdbd1}
   .hero .ctas{justify-content:flex-start}
-  .hero .btn.solid{background:#d8b45a;border-color:#d8b45a;color:#0f2e2a}
-  .hero .btn.ghost{color:#f4efe3;border-color:rgba(244,239,227,.55)}
-  .hero .fine{color:#bdb49a}
-  .hero .trust-line{color:#e9e2cd}
-  .hero .forward-line{margin-top:16px;padding:12px 16px;border:1px solid rgba(216,180,90,.55);border-radius:10px;background:rgba(216,180,90,.10);font-size:15.5px;line-height:1.5;color:#e9e2cd;max-width:52ch}
-  .hero .forward-line a{color:#d8b45a;font-weight:700;overflow-wrap:anywhere}
+  .hero .fine{color:#5d6a66}
+  .hero .trust-line{color:var(--green)}
+  .hero .forward-line{margin-top:16px;padding:12px 16px;border:1px solid #d3e0d5;border-radius:12px;background:#fff;font-size:15.5px;line-height:1.5;color:var(--body);max-width:52ch}
+  .hero .forward-line a{color:var(--green);font-weight:650;overflow-wrap:anywhere}
+  /* gold stays as one small accent: the bar under the eyebrow */
+  .hero .eyebrow:before{content:"";display:inline-block;width:18px;height:3px;border-radius:2px;background:#d8b45a;vertical-align:middle;margin:-2px 10px 0 0}
   .desk-art .stage{margin-top:6px;height:608px}
-  .desk-art .stage::before{content:"";position:absolute;inset:22px -12px 30px 4px;background:#c9a86a;border-radius:6px;
-    transform:rotate(1.4deg);box-shadow:0 18px 40px rgba(0,0,0,.45)}
-  .desk-art .stage::after{content:"ESCROW FILE \2014 SAMPLE";position:absolute;top:9px;left:30px;background:#c9a86a;color:#5d4a22;
+  .desk-art .stage::before{content:"";position:absolute;inset:22px -12px 30px 4px;background:#d7bd88;border-radius:6px;
+    transform:rotate(1.4deg);box-shadow:0 18px 40px -12px rgba(30,50,40,.30)}
+  .desk-art .stage::after{content:"ESCROW FILE \\2014 SAMPLE";position:absolute;top:9px;left:30px;background:#d7bd88;color:#5d4a22;
     border-radius:5px 5px 0 0;font:600 10.5px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1.5px;padding:3px 12px}
   .desk-art .paper{width:330px;top:34px;left:6px;font-size:12.5px;padding:16px 18px 20px;z-index:1}
   .desk-art .paper .circ svg{width:118px;right:-10px}
@@ -1012,8 +1020,8 @@ def index():
     border:3px solid #b3261e;color:#b3261e;border-radius:5px;background:rgba(253,252,247,.88);
     font:700 15px ui-monospace,Menlo,Consolas,monospace;padding:6px 12px;letter-spacing:1.5px;text-align:center;line-height:1.25}
   .desk-stamp small{display:block;font-size:10.5px;letter-spacing:2px}
-  .desk-slip{position:relative;margin:20px 6px 0 auto;max-width:400px;background:#f7efdb;color:#2c2a24;border-radius:3px;
-    transform:rotate(.8deg);box-shadow:0 14px 30px rgba(0,0,0,.4);padding:16px 18px 13px;text-align:left}
+  .desk-slip{position:relative;margin:20px 6px 0 auto;max-width:400px;background:#fbf6e9;color:#2c2a24;border-radius:3px;
+    transform:rotate(.8deg);box-shadow:0 14px 30px -10px rgba(30,50,40,.30);padding:16px 18px 13px;text-align:left}
   .desk-slip::before{content:"";position:absolute;top:-9px;left:50%;margin-left:-5px;width:10px;height:10px;border-radius:50%;
     background:radial-gradient(circle at 35% 35%,#e2574c,#8f1d16);box-shadow:0 2px 4px rgba(0,0,0,.4)}
   .desk-slip h3{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;color:#7a6a42;margin-bottom:9px}
@@ -1021,9 +1029,8 @@ def index():
   .desk-slip .row:first-of-type{border-top:none}
   .desk-slip .d{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;white-space:nowrap}
   .desk-slip .p{color:#7a6a42;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;white-space:nowrap}
-  .hero .proofbar{border-top-color:rgba(244,239,227,.25);border-bottom-color:rgba(244,239,227,.25)}
-  .hero .facts span{color:#f4efe3}
-  .hero .facts i{background:#d8b45a;color:#0f2e2a}
+  .hero .proofbar{border-top-color:#d3e0d5;border-bottom-color:#d3e0d5}
+  .hero .facts span{color:var(--body);font-weight:500}
   @media (max-width:980px){
     .desk-grid{grid-template-columns:1fr;gap:8px}
     .desk-art .stage{height:auto;margin-top:44px}
@@ -1031,17 +1038,18 @@ def index():
     .desk-art .stage::after{top:1px}
     .desk-art .paper{position:relative;width:88%;top:0;left:0}
     .desk-art .card{position:relative;width:100%;top:0;margin-top:-26px}
-    .desk-stamp{top:auto;bottom:196px;right:14px}
+    .desk-stamp{display:none}
     .desk-slip{margin:22px auto 0}
-    .hero h1{font-size:42px}
-    .hero{padding-bottom:64px}
+    .hero h1{font-size:44px}
+    .hero{padding-bottom:56px}
   }
+  @media (max-width:420px){ .hero h1{font-size:40px} }
   .faq .final-cta{margin-top:56px}
   /* Public sample findings (2026-11-10): the sample section shows its top
      findings on the page, in the hero card's .finding idiom; the email
      form below it only sends the full PDF + the checklist. */
   .sample-findings{max-width:760px;margin:38px auto 0;text-align:left}
-  .sample-verdict{max-width:760px;margin:16px auto 0;background:var(--green-deep);color:#fff;border-radius:14px;
+  .sample-verdict{max-width:760px;margin:16px auto 0;background:var(--green);color:#fff;border-radius:14px;
     padding:15px 20px;font-size:15px;display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:center}
   .sample-verdict b{font-size:18px}
   .sample-watch{margin-top:16px;font-size:15px}
@@ -1050,8 +1058,8 @@ def index():
   /* ---------- tiles: shared card grid (pricing) ---------- */
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:1024px;margin:56px auto 0}
   .tile{background:#fff;border-radius:28px;padding:56px 30px 50px;min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .tile .big{font-size:50px;font-weight:800;letter-spacing:-.03em;line-height:1.1;position:relative;display:inline-block}
-  .tile p{font-size:19px;color:var(--mute);font-weight:500;margin-top:18px}
+  .tile .big{font-size:50px;font-weight:700;letter-spacing:-.03em;line-height:1.1;position:relative;display:inline-block}
+  .tile p{font-size:19px;color:var(--body);font-weight:500;margin-top:18px}
   .tile .tag{margin-bottom:22px;font-size:12px;padding:5px 10px}
 
   /* ---------- 3. text an offer: dark, phone ---------- */
@@ -1074,9 +1082,9 @@ def index():
   /* Texas | Colorado switch: the /tc-check .state-switch look, above the h1.
      The Colorado addenda on the CO fine line are the ones co_audit
      cross-checks against the CBS1 (co_forms). */
-  .hero .state-switch{display:inline-flex;background:#ececf0;border-radius:980px;padding:4px;margin:4px 0 22px;white-space:nowrap}
+  .hero .state-switch{display:inline-flex;background:#e2eae3;border-radius:980px;padding:4px;margin:4px 0 22px;white-space:nowrap}
   .hero .state-switch button{border:0;background:none;font:600 15px Inter,sans-serif;color:#424245;padding:9px 20px;border-radius:980px;cursor:pointer}
-  .hero .state-switch button small{font-weight:500;color:var(--mute);margin-left:4px}
+  .hero .state-switch button small{font-weight:500;color:#56635f;margin-left:4px}
   .hero .state-switch button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .hero .state-switch button:focus-visible{outline:3px solid #f5c242;outline-offset:2px}
   .text .eyebrow{color:#9fd4c9}
@@ -1110,7 +1118,7 @@ def index():
 .founder .story{font-size:21px;line-height:1.55;color:var(--ink);max-width:640px;margin:26px auto 0}
 .founder .sig{margin-top:32px;font-size:19px;font-weight:700;color:var(--green-deep)}
 .founder .sig span{display:block;font-weight:500;color:var(--mute);font-size:16px;margin-top:2px}
-  .num{font-size:220px;font-weight:800;letter-spacing:-.06em;line-height:.9;color:var(--green);margin-bottom:10px}
+  .num{font-size:220px;font-weight:700;letter-spacing:-.06em;line-height:.9;color:var(--green);margin-bottom:10px}
 
   /* ---------- 5. trust ---------- */
   .trust{background:var(--gray);padding-bottom:110px}
@@ -1122,14 +1130,14 @@ def index():
   .protect b{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em}
   .protect .ptag{display:inline-block;margin-bottom:12px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--green)}
   .facts4{gap:20px 34px;font-size:16px}
-  .protect p{margin-top:8px;font-size:16px;line-height:1.45;color:var(--mute)}
+  .protect p{margin-top:8px;font-size:16px;line-height:1.45;color:var(--body)}
 
   /* ---------- 2e. how it works + one desk, three tools (2026-11-12) ---------- */
   .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:1024px;margin:56px auto 0;text-align:left}
   .step{background:var(--gray);border-radius:22px;padding:32px 28px 34px}
   .step-n{display:block;font-size:15px;font-weight:800;letter-spacing:.1em;color:var(--green);margin-bottom:16px}
   .step b{display:block;font-size:21px;font-weight:700;letter-spacing:-.01em}
-  .step p{margin-top:8px;font-size:16.5px;line-height:1.5;color:var(--mute)}
+  .step p{margin-top:8px;font-size:16.5px;line-height:1.5;color:var(--body)}
   .desk{background:var(--gray);padding-bottom:110px;margin-top:110px}
   .desk-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:1024px;margin:56px auto 0;text-align:left}
   .desk-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:32px 28px}
@@ -1137,6 +1145,33 @@ def index():
   .desk-card h3{font-size:24px;font-weight:800;letter-spacing:-.02em}
   .desk-card p{font-size:16.5px;line-height:1.5;color:var(--mute);margin:10px 0 20px}
   .desk-card .link{font-size:17px}
+  /* form tiles (2026-12-10): pale sage cards, name + price line top-left,
+     a line drawing on a mint disc bottom-right; the whole tile is the link. */
+  .ft-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:1024px;margin:44px auto 0;text-align:left}
+  .ft{position:relative;display:flex;flex-direction:column;min-height:220px;background:var(--gray);border:1px solid var(--line);border-radius:16px;
+    padding:22px 22px 0;overflow:hidden;transition:transform .15s,box-shadow .15s,border-color .15s}
+  .ft:hover{transform:translateY(-2px);border-color:#c9d9cd;box-shadow:0 14px 30px -18px rgba(11,93,82,.35)}
+  .ft:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+  .ft b{font-size:20px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+  .ft span{font-size:15px;color:var(--body);margin-top:4px}
+  .ft i{position:absolute;right:-18px;bottom:-18px;width:150px;height:150px;border-radius:50%;background:#C4E9D7;display:grid;place-items:center}
+  .ft svg{width:64px;height:64px;margin:-14px 0 0 -14px;fill:none;stroke:var(--green-deep);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  /* feature card (2026-12-10): #4F7563 sage keeps white text at 5.2:1;
+     the mint pill (#0D4028 on #C4E9D7) is 9.0:1. */
+  .feature-card{max-width:1024px;margin:28px auto 0;background:#4F7563;color:#fff;border-radius:8px;padding:48px 48px 50px;
+    display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;text-align:left}
+  .fc-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .fc-top h3{font-size:17px;font-weight:650;letter-spacing:-.005em;color:#fff}
+  .fc-pill{background:#C4E9D7;color:#0D4028;font-size:14px;font-weight:650;padding:5px 12px;border-radius:9999px}
+  .feature-card h2{color:#fff}
+  .fc-sub{font-size:19px;line-height:1.5;font-weight:450;color:#fff;margin-top:14px;max-width:40ch}
+  .fc-btn{display:inline-block;margin-top:28px;background:#fff;color:var(--green-deep);font-size:17px;font-weight:650;padding:13px 28px;border-radius:9999px;transition:background-color .15s}
+  .fc-btn:hover{background:#C4E9D7}
+  .fc-btn:focus-visible{outline:3px solid #C4E9D7;outline-offset:3px}
+  .fc-list{list-style:none;display:flex;flex-direction:column;gap:18px}
+  .fc-list li{display:flex;gap:14px;align-items:flex-start;font-size:18px;line-height:1.45;font-weight:450}
+  .fc-list svg{flex:none;width:26px;height:26px;margin-top:-1px;fill:#C4E9D7;stroke:#0D4028;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .fc-list svg circle{stroke:none}
   /* ---------- 4b0. said on LinkedIn: verbatim comments (2026-11-12) ---------- */
   .quotes{padding-bottom:110px}
   .quotes-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:1024px;margin:56px auto 0;text-align:left}
@@ -1149,6 +1184,14 @@ def index():
   .text .sub a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
   @media (max-width:734px){
     .steps,.desk-cards{grid-template-columns:1fr;margin-top:40px}
+    .ft-grid{grid-template-columns:1fr 1fr;gap:12px;margin-top:32px}
+    .ft{min-height:170px;padding:16px 16px 0}
+    .ft b{font-size:17px}
+    .ft span{font-size:13.5px}
+    .ft i{width:110px;height:110px;right:-16px;bottom:-16px}
+    .ft svg{width:46px;height:46px;margin:-10px 0 0 -10px}
+    .feature-card{grid-template-columns:1fr;gap:28px;padding:32px 24px 34px;margin-top:20px}
+    .fc-list li{font-size:16.5px}
     .desk{margin-top:72px;padding-bottom:72px}
     .quotes-grid{grid-template-columns:1fr;margin-top:40px}
     .quotes{padding-bottom:72px}
@@ -1158,7 +1201,7 @@ def index():
   /* ---------- mobile (734px break) ---------- */
   @media (max-width:734px){
     section{padding-top:72px}
-    .hero{padding-top:52px}
+    .hero{padding-top:44px;margin:8px;border-radius:20px;padding-left:16px;padding-right:16px}
     .eyebrow{font-size:17px}
     h1{font-size:46px}
     .hero .state-switch{margin-bottom:16px}
@@ -1282,7 +1325,7 @@ def index():
   .faq-list{max-width:760px;margin:44px auto 0;text-align:left}
   .faq-item{border-top:1px solid var(--line);padding:24px 4px}
   .faq-item h3{font-size:21px;font-weight:700;margin-bottom:8px}
-  .faq-item p{font-size:18px;line-height:1.55;color:var(--mute);font-weight:500}
+  .faq-item p{font-size:18px;line-height:1.55;color:var(--body);font-weight:450}
   @media (max-width:734px){
     .tiles-3{grid-template-columns:1fr}
     .capture-input{width:100%}
@@ -1304,7 +1347,7 @@ __SITE_NAV__
     <button type="button" data-set-state="tx" aria-pressed="__TX_PRESSED__" data-evt="state_toggle_tx">Texas <small>TREC</small></button>
     <button type="button" data-set-state="co" aria-pressed="__CO_PRESSED__" data-evt="state_toggle_co">Colorado <small>CBS1 &amp; Land</small></button>
   </div>
-  <h1>Catch it before<br>title does.</h1>
+  <h1>Catch it <span class="h1-serif">before title does.</span></h1>
   <p class="sub">Drop in a filled TREC or Colorado contract. Blank fields, bad math and impossible dates get flagged as Must fix or Review, and every report ends with the deadline sheet and a calendar file.</p>
   <ul class="forms" data-state="tx" aria-label="Contracts TC Check reads">
     <li><span>Resale</span><small>TREC <b>20-19</b></small></li><li><span>Condo</span><small>TREC <b>30-18</b></small></li><li><span>Land</span><small>TREC <b>9-18</b></small></li><li><span><a href="/guides/trec-25-17-farm-and-ranch-contract" data-evt="home_forms_2517">Farm &amp; Ranch</a></span><small>TREC <b>25-17</b></small></li>
@@ -1335,7 +1378,8 @@ __SITE_NAV__
        first_screen.SAMPLE_ROWS (tests/test_site_polish.py and
        test_first_screen.py check both). No-JS: the report simply shows. -->
   <div class="stage" id="heroStage" aria-hidden="true">
-    <div class="desk-stamp">MUST FIX &middot; 12<small>REVIEW &middot; 4</small></div>
+    <div class="desk-stamp" data-state="tx">MUST FIX &middot; 12<small>REVIEW &middot; 4</small></div>
+    <div class="desk-stamp" data-state="co">MUST FIX &middot; 1<small>REVIEW &middot; 2</small></div>
     <div class="paper" data-state="tx">
       <div class="ph"><span>Contract concerning 123 Main St</span><span>Page 1 of 12</span></div>
       <p style="font-weight:700;margin-bottom:6px">3. SALES PRICE:</p>
@@ -1406,6 +1450,26 @@ __SITE_NAV__
       <span><i>&#10003;</i>16 findings: 12 must fix, 4 review</span>
       <span><i>&#10003;</i>Deadline sheet + calendar file in every report</span>
     </div>
+  </div>
+</section>
+
+<!-- 2a. WHAT IT READS: one tile per contract TC Check reads today
+     (2026-12-10, Phanel liked sesamecare.com's condition-card grid; same
+     idea, our own drawings). Both states show in both views: the tiles
+     are the full list (not "almost any": new-home and other TREC forms
+     aren't read). "Free" is the truth for the first 3 reports with
+     no signup; no other price belongs on a tile. -->
+<section class="formtiles">
+  <div class="eyebrow">What TC Check reads</div>
+  <h2>Six contracts.<br>Checked free.</h2>
+  <p class="sub">Drop in a filled contract. Your first 3 full reports are free, no signup.</p>
+  <div class="ft-grid">
+    <a class="ft" href="/tc-check" data-evt="home_form_tile"><b>Resale</b><span>Free &middot; TREC 20&#8209;19</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></i></a>
+    <a class="ft" href="/tc-check" data-evt="home_form_tile"><b>Condo</b><span>Free &middot; TREC 30&#8209;18</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/></svg></i></a>
+    <a class="ft" href="/tc-check" data-evt="home_form_tile"><b>Land</b><span>Free &middot; TREC 9&#8209;18</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 19c4-3 8-3 10 0s6 3 10 0"/><path d="M8 16V5l6 3-6 3"/></svg></i></a>
+    <a class="ft" href="/tc-check" data-evt="home_form_tile"><b>Farm &amp; Ranch</b><span>Free &middot; TREC 25&#8209;17</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21V10l9-6 9 6v11z"/><path d="M8 21v-7h8v7"/><path d="m8 14 8 7M16 14l-8 7"/></svg></i></a>
+    <a class="ft" href="/tc-check?state=co" data-evt="home_form_tile"><b>Colorado Residential</b><span>Free &middot; CBS1</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m2 19 6-9 3 4.5"/><path d="M12 13l4-3 4 3v6h-8z"/><path d="M2 19h20"/></svg></i></a>
+    <a class="ft" href="/tc-check?state=co" data-evt="home_form_tile"><b>Colorado Land</b><span>Free &middot; CBS4</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m2 19 7-11 4 6 2-3 7 8z"/></svg></i></a>
   </div>
 </section>
 
@@ -1485,16 +1549,23 @@ __SITE_NAV__
      is the Agent plan's second act. A third card was removed from
      the homepage on 2026-11-22 at the owner's direction; that product
      itself stays live in the dashboard. -->
+<!-- 2026-12-10 light sage restyle: the one-card strip became a single
+     feature card (muted sage, white type, mint price pill). Every line on
+     it repeats a claim already made elsewhere on this page. -->
 <section class="desk">
   <div class="eyebrow">Start here</div>
-  <h2>Check first.<br>It&rsquo;s free.</h2>
-  <div class="desk-cards">
-    <div class="desk-card">
-      <span class="tag g">FREE &middot; START HERE</span>
-      <h3>TC Check</h3>
-      <p>The error-checker above. Where every visitor starts, and where the free 20&#8209;file broker audit starts too.</p>
-      <a class="link" href="/tc-check" data-evt="home_tools_check">Check a contract</a>
+  <div class="feature-card">
+    <div class="fc-main">
+      <div class="fc-top"><h3>TC Check</h3><span class="fc-pill">Free &middot; 3 reports</span></div>
+      <h2>Check first.<br>It&rsquo;s free.</h2>
+      <p class="fc-sub">Your first 3 full reports need no signup and no card. After that, just your email.</p>
+      <a class="fc-btn" href="/tc-check" data-evt="home_tools_check">Check a file</a>
     </div>
+    <ul class="fc-list">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Blank fields, bad math and impossible dates flagged as Must fix or Review</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Every report ends with the deadline sheet and a calendar file</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Read for the report, then deleted. No AI reads your contract.</li>
+    </ul>
   </div>
 </section>
 
@@ -4677,7 +4748,7 @@ def tc_check_page():
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
-  :root{--green:#0b5d52;--green-deep:#0a3f3a;--tint:#e7f3f1;--ink:#1d1d1f;--mute:#6e6e73;--gray:#f5f5f7;--line:#e3e3e6;--red:#c62828;--amber:#9a6200}
+  :root{--green:#476B5A;--green-deep:#3F5F50;--tint:#e9f1eb;--ink:#1d1d1f;--mute:#6e6e73;--gray:#f5f5f7;--line:#e3e3e6;--red:#c62828;--amber:#9a6200}
   *{box-sizing:border-box;margin:0;padding:0}
   html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
   body{font-family:Inter,-apple-system,system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.4}
@@ -4713,21 +4784,31 @@ def tc_check_page():
   .state-switch button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .state-switch button:focus-visible{outline:3px solid #f5c242;outline-offset:2px}
   .checkbox-wrap{max-width:760px;margin:32px auto 0}
-  .drop-zone{border:2px dashed #9cc7bf;background:#fbfdfc;border-radius:28px;padding:56px 24px 44px;cursor:pointer;transition:.15s}
-  .drop-zone:hover,.drop-zone.drag{border-color:var(--green);background:var(--tint)}
+  /* Drop box, light sage (2026-12-10, the homepage's restyle): a soft
+     sage panel with a white document icon, not a bare dashed box. Hover
+     and drag-over darken the border, shift the tint and grow it slightly;
+     the transform doesn't move layout, so revealResult()'s .15s timing
+     below still holds. Keyboard: tabindex + Enter/Space (script below). */
+  .drop-zone{border:2px dashed #a9c8b6;background:#f1f7f3;border-radius:16px;padding:60px 28px 46px;cursor:pointer;
+    transition:border-color .15s,background-color .15s,transform .15s,box-shadow .15s}
+  .drop-zone:hover,.drop-zone.drag{border-color:var(--green);background:#e3f0e8;transform:scale(1.01)}
+  .drop-zone.drag{border-style:solid;box-shadow:0 0 0 6px rgba(11,93,82,.12)}
+  .drop-zone:focus-visible{outline:3px solid var(--green);outline-offset:4px}
   .drop-zone.drag *{pointer-events:none}
-  .dz-icon{width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;margin:0 auto 18px}
-  .dz-title{font-size:28px;font-weight:800;letter-spacing:-.02em}
-  .dz-sub{font-size:17px;color:var(--mute);margin-top:6px}
-  .dz-sub u{color:var(--green);text-decoration:none;font-weight:600}
-  .dz-meta{font-size:13px;color:var(--mute);margin-top:18px}
+  .dz-icon{width:84px;height:84px;border-radius:22px;background:#fff;color:var(--green);display:grid;place-items:center;margin:0 auto 20px;
+    box-shadow:0 10px 24px -10px rgba(11,93,82,.40),0 0 0 1px rgba(11,93,82,.08);transition:transform .15s}
+  .drop-zone:hover .dz-icon,.drop-zone.drag .dz-icon{transform:translateY(-3px)}
+  .dz-title{font-size:28px;font-weight:700;letter-spacing:-.02em;color:#111}
+  .dz-sub{font-size:17px;color:#404040;margin-top:8px}
+  .dz-sub u{color:var(--green);text-decoration:none;font-weight:650}
+  .dz-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;margin-top:22px;font-size:14px;color:#404040}
+  .dz-trust span{display:inline-flex;gap:6px;align-items:center;text-align:left}
+  .dz-trust i{flex:none;align-self:flex-start;width:18px;height:18px;border-radius:50%;background:#C4E9D7;color:#0D4028;font:700 11px/18px Inter,sans-serif;text-align:center;font-style:normal}
+  .dz-meta{font-size:13px;color:#5d6a66;margin-top:14px}
   /* forward-by-email: the drop box's first-class alternative (2026-11-23) */
   .email-alt{font-size:16px;color:#424245;margin-top:18px}
   .email-alt a{color:var(--green);font-weight:700;overflow-wrap:anywhere}
   .dz-touch,.dz-again{display:none}
-  .under{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 26px;margin-top:18px;font-size:14px;color:#424245}
-  .under .ok{display:inline-flex;gap:6px;align-items:center}
-  .under .ok i{width:18px;height:18px;border-radius:50%;background:var(--green);color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center;font-style:normal}
   .opts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 22px;margin-top:18px;font-size:14px;color:var(--mute)}
   .email-optin{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
   .email-optin-check{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
@@ -4758,7 +4839,8 @@ def tc_check_page():
   .has-result .dz-icon{width:34px;height:34px;margin:0}
   .has-result .dz-icon svg{width:18px;height:18px}
   .has-result .dz-title{font-size:17px}
-  .has-result .dz-first,.has-result .dz-sub,.has-result .dz-meta,.has-result .pre-result{display:none}
+  .has-result .dz-first,.has-result .dz-sub,.has-result .dz-trust,.has-result .dz-meta,.has-result .pre-result{display:none}
+  .has-result .dz-icon{box-shadow:none;background:var(--green);color:#fff;border-radius:50%}
   .result-fallback{font-size:14px;color:var(--mute);margin-top:10px}
   .result-fallback a{color:var(--green);text-decoration:underline}
   .has-result .dz-again{display:inline}
@@ -4902,12 +4984,13 @@ def tc_check_page():
     .state-switch{margin-top:18px}
     .state-switch button{padding:8px 14px;font-size:13px}
     .checkbox-wrap{margin-top:22px}
-    .drop-zone{padding:34px 18px 28px;border-radius:22px}
-    .dz-icon{width:54px;height:54px;margin-bottom:14px}
+    .drop-zone{padding:38px 18px 30px;border-radius:16px}
+    .dz-icon{width:66px;height:66px;border-radius:18px;margin-bottom:14px}
+    .dz-icon svg{width:32px;height:32px}
+    .dz-trust{gap:6px 14px;font-size:13px}
     .dz-title{font-size:22px}
     .dz-mouse{display:none}.dz-touch{display:inline}
     .has-result .dz-touch{display:none}
-    .under{gap:8px 16px;font-size:13px}
     .email-optin-input{width:100%}
     .sample-btn{font-size:16px;margin-top:20px}
     .issue-item{grid-template-columns:1fr;gap:6px}
@@ -4939,10 +5022,15 @@ __SITE_NAV__
   __STATE_SWITCH_JS__
 
   <div class="checkbox-wrap" id="checkWrap">
-    <div class="drop-zone" id="dropZone">
-      <div class="dz-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8"/><path d="m8 17 4-4 4 4"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg></div>
-      <div class="dz-title"><span class="dz-first"><span class="dz-mouse">Drop your contract PDF here</span><span class="dz-touch">Choose your contract PDF</span></span><span class="dz-again">Check another file</span></div>
-      <div class="dz-sub"><span class="dz-mouse">or <u>click to browse</u></span><span class="dz-touch"><u>Tap to browse files</u></span></div>
+    <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Choose a contract PDF to check">
+      <div class="dz-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></div>
+      <div class="dz-title"><span class="dz-first"><span class="dz-mouse">Drop your contract here</span><span class="dz-touch">Choose your contract PDF</span></span><span class="dz-again">Check another file</span></div>
+      <div class="dz-sub"><span class="dz-mouse">or <u>click to choose a PDF</u> &middot; TREC or Colorado CBS1</span><span class="dz-touch"><u>Tap to choose a PDF</u> &middot; TREC or Colorado CBS1</span></div>
+      <div class="dz-trust">
+        <span><i>&#10003;</i>3 free reports, no signup</span>
+        <span><i>&#10003;</i>Results in seconds</span>
+        <span><i>&#10003;</i>Read for the report, then deleted. No AI reads your contract.</span>
+      </div>
       <div class="dz-meta"><span data-state="tx">Fillable TREC 20-19 PDF</span><span data-state="co">Fillable CBS1 (2026) PDF</span> &middot; not scanned or flattened files &middot; flags likely issues, not legal advice</div>
     </div>
     <input type="file" id="fileInput" accept="application/pdf,.pdf">
@@ -4953,11 +5041,6 @@ __SITE_NAV__
 
     <!-- Before a report: one line of reassurance, one of options, one secondary action -->
     <div class="pre-result">
-      <div class="under">
-        <span class="ok"><i>&#10003;</i>3 free reports, no signup</span>
-        <span class="ok"><i>&#10003;</i>Results in seconds</span>
-        <span class="ok"><i>&#10003;</i>Checked, then deleted. No AI reads your contract.</span>
-      </div>
       <div class="opts">
         <div class="email-optin">
           <label class="email-optin-check"><input type="checkbox" id="emailOptinCheckbox" checked> Email me this report + future checks for this address</label>
@@ -5132,6 +5215,11 @@ function optinEmail() {
 }
 
 dropZone.addEventListener('click', () => fileInput.click());
+// Keyboard: Enter/Space on the focused box acts as a click, so the
+// tracking script's click listener (dropzone_interact) fires too.
+dropZone.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dropZone.click(); }
+});
 dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
 dropZone.addEventListener('drop', e => {
