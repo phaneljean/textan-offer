@@ -1113,11 +1113,13 @@ def index():
     .brokers-grid .ctas{justify-content:center}
     .landbreak img{height:380px}
   }
-.founder{background:var(--gray);margin-top:110px;padding-bottom:110px}
-.founder .avatar{width:104px;height:104px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 26px;border:3px solid #fff;box-shadow:0 4px 18px rgba(10,63,58,.18)}
-.founder .story{font-size:21px;line-height:1.55;color:var(--ink);max-width:640px;margin:26px auto 0}
-.founder .sig{margin-top:32px;font-size:19px;font-weight:700;color:var(--green-deep)}
-.founder .sig span{display:block;font-weight:500;color:var(--mute);font-size:16px;margin-top:2px}
+.founder{background:transparent;margin-top:56px;padding:0 24px 24px}
+.founder .founder-row{display:flex;gap:18px;align-items:center;max-width:760px;margin:0 auto;padding:18px 22px;background:#F1F5F1;border-radius:16px;text-align:left}
+.founder .avatar{width:64px;height:64px;flex:0 0 64px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 10px rgba(10,63,58,.15)}
+.founder .story{font-size:16px;line-height:1.5;color:#404040;margin:0}
+.founder .story b{color:#111}
+.founder .sig{display:block;margin-top:6px;font-size:14px;color:var(--mute)}
+@media (max-width:520px){.founder .founder-row{align-items:flex-start;padding:16px}.founder .avatar{width:52px;height:52px;flex-basis:52px}}
   .num{font-size:220px;font-weight:700;letter-spacing:-.06em;line-height:.9;color:var(--green);margin-bottom:10px}
 
   /* ---------- 5. trust ---------- */
@@ -1446,8 +1448,9 @@ __SITE_NAV__
   <div class="proofbar">
     <div class="facts facts4">
       <span><i>&#10003;</i>6 forms checked: 4 TREC + Colorado CBS1 &amp; CBS4</span>
-      <span><i>&#10003;</i>12 pages read on the sample report</span>
-      <span><i>&#10003;</i>16 findings: 12 must fix, 4 review</span>
+      <span data-state="tx"><i>&#10003;</i>12 pages read on the sample report</span>
+      <span data-state="tx"><i>&#10003;</i>16 findings: 12 must fix, 4 review</span>
+      <span data-state="co"><i>&#10003;</i>Sample CBS1 report: 3 findings, 1 must fix, 2 review</span>
       <span><i>&#10003;</i>Deadline sheet + calendar file in every report</span>
     </div>
   </div>
@@ -1495,15 +1498,14 @@ __SITE_NAV__
   <p class="fine" id="homeCaptureMsg">The full sample PDF and the 6&#8209;point checklist, one email. Form&#8209;change updates only when they matter &mdash; unsubscribe anytime.</p>
 </section>
 
-<!-- 2c. FOUNDER: a short mention here (added 2026-11-06 as the full
-     story; shortened 2026-11-11) -- the full story lives on /about. -->
+<!-- 2c. FOUNDER: compact strip (2026-12-10, Phanel: "make it small
+     compact"). Honest framing: former, Canada, insurance named; the full
+     story lives on /about. -->
 <section class="founder">
-  <img class="avatar" src="/static/founder.jpg" alt="Phanel Jean-Baptiste, founder of TxtAnOffer" width="104" height="104" loading="lazy">
-  <div class="eyebrow">From the founder</div>
-  <h2>Built by someone who read<br>the fine print for a living.</h2>
-  <p class="story">Before TxtAnOffer, I reviewed group benefits claims at Sun Life Canada, checking files against policy wording line by line and deciding what the contract actually covered. So I built the check I wished every file had before it reached my desk.</p>
-  <p class="sig">Phanel Jean-Baptiste<span>Founder, TxtAnOffer</span></p>
-  <div class="ctas"><a class="link" href="/about">Read the founder story</a></div>
+  <div class="founder-row">
+    <img class="avatar" src="/static/founder.jpg" alt="Phanel Jean-Baptiste, founder of TxtAnOffer" width="64" height="64" loading="lazy">
+    <p class="story"><b>Built by a former claims reviewer.</b> I spent years checking files against contract wording line by line at Sun Life Canada. TC Check runs that same review on your TREC and Colorado contracts before title sees them. <span class="sig">Phanel Jean-Baptiste, founder &middot; <a class="link" href="/about">More about me &rarr;</a></span></p>
+  </div>
 </section>
 
 <!-- 4b0. SAID ON LINKEDIN: verbatim comments under our posts (2026-11-12).
