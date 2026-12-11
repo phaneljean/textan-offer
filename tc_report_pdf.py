@@ -66,8 +66,10 @@ _ARCHIVE_TEXT_CO = ("On the Brokerage plan, forward executed contracts to tc@che
                     "email or drop them into your archive. Each one is checked and kept 5 years, searchable by address. "
                     "txtanoffer.com/archive")
 _UPSELL_HEADING = "Every file, every agent, checked automatically"
-_UPSELL_TEXT = ("The Brokerage plan checks every offer your agents send before it goes out — $349/mo for your "
-                "whole roster. Start with a free audit of your last 20 closed files.")
+# 2026-12-10: $349 -> $149, and no "checks every offer your agents send"
+# (that was Text an offer, now dormant).
+_UPSELL_TEXT = ("The Brokerage plan covers your whole roster — $149/mo, or $99/mo locked 12 months for the "
+                "first 10 founding brokerages. Start with a free audit of your last 20 closed files.")
 _UPSELL_CTA = "Get a free 20-file audit →"
 
 

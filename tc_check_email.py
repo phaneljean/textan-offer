@@ -697,7 +697,7 @@ _ARCHIVE_TEXT = (
 
 _UPSELL_TEXT = (
     "Every file, every agent, checked automatically: the Brokerage plan, "
-    "$349/mo for your whole roster. Start with a free audit of your last 20 "
+    "$149/mo for your whole roster. Start with a free audit of your last 20 "
     f"closed files: {_UPSELL_URL}"
 )
 
@@ -1101,7 +1101,7 @@ def _archive_html(co: bool = False) -> str:
 def _upsell_html() -> str:
     return (f'<div style="margin-top:16px;background:{_GREEN_DARK};border-radius:10px;padding:18px 20px;">'
             f'<p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#ffffff;font-family:{_FONT};">Every file, every agent, checked automatically</p>'
-            f'<p style="margin:0 0 14px;font-size:13px;line-height:1.55;color:#c9dcd8;font-family:{_FONT};">The Brokerage plan checks every offer your agents send before it goes out &mdash; $349/mo for your whole roster. Start with a free audit of your last 20 closed files.</p>'
+            f'<p style="margin:0 0 14px;font-size:13px;line-height:1.55;color:#c9dcd8;font-family:{_FONT};">The Brokerage plan covers your whole roster &mdash; $149/mo. Start with a free audit of your last 20 closed files.</p>'
             f'<a href="{_UPSELL_URL}" style="display:inline-block;font-size:13px;font-weight:700;color:#0f1f2f;background:{_YELLOW};padding:10px 18px;border-radius:999px;text-decoration:none;font-family:{_FONT};">Get a free 20-file audit &rarr;</a></div>')
 
 

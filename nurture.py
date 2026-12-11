@@ -50,7 +50,9 @@ STALE_AFTER = timedelta(hours=48)
 _CHECK_INTERVAL_SECONDS = 15 * 60
 _last_check = 0.0  # per worker; the claim row is what actually prevents duplicates
 
-PRICING_LINK = "txtanoffer.com/pricing?src=sms_nurture_paywall"
+# DORMANT 2026-12-10 (Phanel): the $40 Agent card is off public /pricing;
+# ?plan=agent shows it to trial users this paywall text reaches.
+PRICING_LINK = "txtanoffer.com/pricing?plan=agent&src=sms_nurture_paywall"
 STOP_LINE = "Reply STOP to opt out."
 
 # Twilio's default opt-out / opt-in keywords. CANCEL is on Twilio's opt-out

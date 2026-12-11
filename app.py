@@ -175,6 +175,44 @@ stripe.api_version = "2025-03-31.basil"
 STRIPE_PRICE_ID = os.environ.get("STRIPE_PRICE_ID", "")
 STRIPE_PRICE_ID_PRO = os.environ.get("STRIPE_PRICE_ID_PRO", "")
 STRIPE_PRICE_ID_BROKERAGE = os.environ.get("STRIPE_PRICE_ID_BROKERAGE", "")
+# Founding Broker offer (2026-12-10, Phanel): $99/mo locked 12 months, first
+# 10 brokerages. Its own Stripe Price; empty = no founding checkout button
+# (the card shows a mailto instead). Unset it after the 10th signup.
+STRIPE_PRICE_ID_BROKERAGE_FOUNDING = os.environ.get("STRIPE_PRICE_ID_BROKERAGE_FOUNDING", "")
+
+# Public prices, in one place (2026-12-10: Brokerage $349 -> $149, the $40
+# Agent plan off public pricing with Text an offer dormant). A checkout
+# button only shows when its Stripe Price really charges this amount
+# (_stripe_price_matches), so the page can never quote one price and
+# Stripe charge another -- e.g. while STRIPE_PRICE_ID_BROKERAGE still
+# points at the old $349 Price.
+BROKERAGE_PRICE_USD = 149
+FOUNDING_BROKER_PRICE_USD = 99
+FOUNDING_BROKER_LINE = "Founding broker: $99/mo locked 12 months &middot; first 10 brokerages"
+_price_check_cache = {}
+
+
+def _stripe_price_matches(price_id: str, usd: int) -> bool:
+    """True only if Stripe says price_id is an active monthly USD Price of
+    exactly `usd` dollars. Cached 10 minutes per Price; any error, missing
+    key or missing Price is False (show "contact us", never charge)."""
+    if not (stripe.api_key and price_id):
+        return False
+    now = time.time()
+    hit = _price_check_cache.get(price_id)
+    if hit and now - hit[0] < 600:
+        return hit[1] == usd * 100
+    try:
+        pr = stripe.Price.retrieve(price_id)
+        rec = getattr(pr, "recurring", None) or {}
+        ok_shape = (bool(getattr(pr, "active", False)) and getattr(pr, "currency", "") == "usd"
+                    and (rec.get("interval") if hasattr(rec, "get") else None) == "month")
+        cents = pr.unit_amount if ok_shape else -1
+    except Exception as e:
+        print(f"[STRIPE] price check failed for {price_id}: {e}")
+        cents = -1
+    _price_check_cache[price_id] = (now, cents)
+    return cents == usd * 100
 
 # TREC's mandatory-use date for the 05-04-2026 revision printed on every page
 # footer of 20-19_2.pdf -- update this alongside the template whenever TREC
@@ -761,14 +799,16 @@ _SITE_CHROME_CSS = """  /* ---------- nav: 4 links + one action ---------- */
 
 
 def _site_nav(text_href="/text-an-offer", cta_href="/tc-check", active=""):
-    """The nav bar plus its burger script. text_href is "#text" on the
-    homepage (same-page anchor); cta_href is "#check" on /tc-check, where
-    the drop box is the page itself."""
+    """The nav bar plus its burger script. cta_href is "#check" on
+    /tc-check, where the drop box is the page itself."""
+    # DORMANT 2026-12-10 (Phanel): Text an offer is hidden site-wide, so the
+    # nav lost its "Text an offer" link. text_href stays in the signature so
+    # callers don't change; revive by putting back, after TC Check:
+    #   <li><a href="{text_href}">Text an offer</a></li>
     return """<nav class="nav">
   <a href="/"><img src="/static/logo-wordmark.png?v=2" alt="TxtAnOffer"></a>
   <ul id="navLinks">
     <li><a href="/tc-check"{tc_on} data-evt="nav_check_link">TC Check</a></li>
-    <li><a href="{text_href}">Text an offer</a></li>
     <li><a href="/brokers">Brokers</a></li>
     <li><a href="/pricing">Pricing</a></li>
     <li class="m-only"><a href="/login">Log in</a></li>
@@ -878,7 +918,7 @@ def index():
   {"@context":"https://schema.org","@graph":[
     {"@type":"Organization","@id":"https://txtanoffer.com/#org","name":"TxtAnOffer","url":"https://txtanoffer.com/","logo":"https://txtanoffer.com/static/og-home.png","email":"support@txtanoffer.com"},
     {"@type":"WebSite","@id":"https://txtanoffer.com/#site","url":"https://txtanoffer.com/","name":"TxtAnOffer","publisher":{"@id":"https://txtanoffer.com/#org"}},
-    {"@type":"SoftwareApplication","name":"TC Check by TxtAnOffer","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://txtanoffer.com/tc-check","description":"Checks filled Texas TREC and Colorado CBS1 real estate contracts for blanks, math errors and mismatches before title, and includes Deadline Autopilot: every contract deadline (earnest money, option period, seller's disclosure, closing) computed from the contract as written, delivered as a deadline sheet plus a calendar (.ics) file with reminders.","featureList":["Contract error check for TREC 20-19, 30-18, 9-18, 25-17 and Colorado CBS1 and CBS4","Deadline Autopilot: deadline sheet and calendar file with every contract deadline","Forward a filled contract by email and get the full report back by email"],"offers":[{"@type":"Offer","name":"TC Check","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Agent","price":"40","priceCurrency":"USD"},{"@type":"Offer","name":"Brokerage","price":"349","priceCurrency":"USD"}],"publisher":{"@id":"https://txtanoffer.com/#org"}},
+    {"@type":"SoftwareApplication","name":"TC Check by TxtAnOffer","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://txtanoffer.com/tc-check","description":"Checks filled Texas TREC and Colorado CBS1 real estate contracts for blanks, math errors and mismatches before title, and includes Deadline Autopilot: every contract deadline (earnest money, option period, seller's disclosure, closing) computed from the contract as written, delivered as a deadline sheet plus a calendar (.ics) file with reminders.","featureList":["Contract error check for TREC 20-19, 30-18, 9-18, 25-17 and Colorado CBS1 and CBS4","Deadline Autopilot: deadline sheet and calendar file with every contract deadline","Forward a filled contract by email and get the full report back by email"],"offers":[{"@type":"Offer","name":"TC Check","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Brokerage","price":"149","priceCurrency":"USD"}],"publisher":{"@id":"https://txtanoffer.com/#org"}},
     {"@type":"FAQPage","mainEntity":[
       {"@type":"Question","name":"Is TC Check really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Your first 3 full reports need nothing at all. After that, add your email to keep getting full reports, still free. No card, no trial."}},
       {"@type":"Question","name":"Do you keep my client's file?","acceptedAnswer":{"@type":"Answer","text":"No. A file you check is read for the report, then deleted. We keep short issue codes, not the file."}},
@@ -1336,7 +1376,7 @@ def index():
   .faq-item h3{font-size:21px;font-weight:700;margin-bottom:8px}
   .faq-item p{font-size:18px;line-height:1.55;color:var(--body);font-weight:450}
   @media (max-width:734px){
-    .tiles-3{grid-template-columns:1fr}
+    .tiles-3,.tiles-2{grid-template-columns:1fr}
     .capture-input{width:100%}
   }
   /* ---------- lower page, light sage (2026-12-10, Phanel: the whole
@@ -1376,6 +1416,8 @@ def index():
   .pt-list svg circle{stroke:none}
   .tile.price.solid{background:var(--green)}
   .tile.price.solid .tag,.tile.price.solid .pt-list li{color:#fff}
+  .tiles-2{max-width:780px;gap:16px;margin-top:48px}
+  .tile.price .founding-note{margin:14px 0 0;font-size:13.5px;font-weight:650;line-height:1.4;background:#C4E9D7;color:#0D4028;border-radius:14px;padding:7px 14px}
   .faq-list{margin-top:40px}
   .faq-item{border-top:1px solid var(--line);padding:0}
   .faq-item:last-child{border-bottom:1px solid var(--line)}
@@ -1730,20 +1772,18 @@ __HOME_TRUST__
 <section class="pricing-strip panel-sec">
   <div class="eyebrow">Pricing</div>
   <h2>Free to check.<br><span class="h2-serif">Simple to scale.</span></h2>
-  <div class="tiles tiles-3">
+  <div class="tiles tiles-2">
     <div class="tile price">
       <span class="tag g">TC CHECK</span>
       <div class="big">Free</div>
       <ul class="pt-list"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>3 full reports with no signup, then just your email.</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Deadline sheet + calendar file included with every report.</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Your file isn&rsquo;t kept.</li></ul>
     </div>
-    <div class="tile price">
-      <span class="tag g">AGENT</span>
-      <div class="big">$40<small>/mo</small></div>
-      <ul class="pt-list"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Deadline tracking on every deal, plus the deal notepad.</li></ul>
-    </div>
+    <!-- DORMANT 2026-12-10 (Phanel): the $40 Agent tile came off with Text
+         an offer (see pricing()). -->
     <div class="tile price solid">
       <span class="tag g">BROKERAGE</span>
-      <div class="big">$349<small>/mo</small></div>
+      <div class="big">$149<small>/mo</small></div>
+      <p class="founding-note">Founding broker: $99/mo locked 12 months &middot; first 10 brokerages</p>
       <ul class="pt-list"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Every agent on your roster, covered.</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Start with a free 20&#8209;file audit.</li></ul>
     </div>
   </div>
@@ -3065,7 +3105,9 @@ def finalize_offer_sms(agent_phone: str, draft: dict):
         can_generate, reason, user = can_generate_offer(agent_phone)
         if not can_generate:
             track_event("limit_reached", agent_phone)
-            payment_url = request.host_url.rstrip("/") + "/pricing"
+            # DORMANT 2026-12-10 (Phanel): the Agent card is off public
+            # /pricing; ?plan=agent shows it for trial users who hit the limit.
+            payment_url = request.host_url.rstrip("/") + "/pricing?plan=agent"
             twilio_send_sms(agent_phone,
                 f"You've used your {FREE_OFFER_LIMIT} free offers!\n"
                 f"Subscribe for unlimited: {payment_url}\n"
@@ -3102,7 +3144,9 @@ def finalize_offer_sms(agent_phone: str, draft: dict):
         if remaining > 0:
             status_line = f"\n\n{remaining} free offer{'s' if remaining != 1 else ''} left."
         else:
-            payment_url = request.host_url.rstrip("/") + "/pricing"
+            # DORMANT 2026-12-10 (Phanel): the Agent card is off public
+            # /pricing; ?plan=agent shows it for trial users who hit the limit.
+            payment_url = request.host_url.rstrip("/") + "/pricing?plan=agent"
             status_line = f"\n\nThat was your last free offer. Unlimited offers: {payment_url}"
 
     if draft.get("state") == "CO":
@@ -3407,7 +3451,9 @@ def sms_reply():
 
         if not can_generate:
             track_event("limit_reached", agent_phone)
-            payment_url = request.host_url.rstrip("/") + "/pricing"
+            # DORMANT 2026-12-10 (Phanel): the Agent card is off public
+            # /pricing; ?plan=agent shows it for trial users who hit the limit.
+            payment_url = request.host_url.rstrip("/") + "/pricing?plan=agent"
             twilio_send_sms(agent_phone,
                 f"You've used your {FREE_OFFER_LIMIT} free offers!\n"
                 f"Subscribe for unlimited: {payment_url}\n"
@@ -3488,6 +3534,7 @@ DEMO_FORM = """
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex"><!-- DORMANT 2026-12-10 (Phanel): Text an offer hidden; page kept for existing users -->
 <title>Demo — TxtAnOffer</title>
 <meta name="description" content="Text or type the offer terms and get a drafted TREC 20-19 (or Colorado CBS1) to review. You complete the rest before signing.">
 <link rel="icon" href="/static/favicon.ico?v=2" type="image/x-icon">
@@ -4815,9 +4862,9 @@ def tc_check_page():
 <link rel="icon" href="/static/favicon.ico?v=2" type="image/x-icon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+<link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Fraunces:opsz,wght@9..144,300&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Fraunces:opsz,wght@9..144,300&display=swap" rel="stylesheet"></noscript>
 <style>
-  :root{--green:#476B5A;--green-deep:#3F5F50;--tint:#e9f1eb;--ink:#1d1d1f;--mute:#6e6e73;--gray:#f5f5f7;--line:#e3e3e6;--red:#c62828;--amber:#9a6200}
+  :root{--green:#476B5A;--green-deep:#3F5F50;--tint:#e9f1eb;--ink:#111;--mute:#6e6e73;--gray:#F1F5F1;--line:#e1e8e2;--red:#c62828;--amber:#9a6200;--sage:#F1F5F1;--body:#404040}
   *{box-sizing:border-box;margin:0;padding:0}
   html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
   body{font-family:Inter,-apple-system,system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.4}
@@ -4829,10 +4876,10 @@ def tc_check_page():
 
   /* ---------- type scale: homepage's 3 sizes ---------- */
   section{padding:96px 22px;text-align:center}
-  .eyebrow{font-size:19px;font-weight:600;color:var(--green);margin-bottom:10px}
-  h1{font-size:64px;line-height:1.05;letter-spacing:-.035em;font-weight:800}
-  h2{font-size:48px;line-height:1.08;letter-spacing:-.03em;font-weight:800}
-  .sub{font-size:21px;line-height:1.4;color:var(--mute);font-weight:500;max-width:640px;margin:16px auto 0}
+  .eyebrow{font-size:15px;font-weight:500;color:var(--green);margin-bottom:12px}
+  h1{font-size:64px;line-height:1.05;letter-spacing:-.035em;font-weight:700}
+  h2{font-size:48px;line-height:1.08;letter-spacing:-.03em;font-weight:700}
+  .sub{font-size:20px;line-height:1.5;color:var(--body);font-weight:450;max-width:640px;margin:16px auto 0}
   /* proof sub-line under the promise headline (2026-11-23) */
   .proof-line{font-size:19px;font-weight:700;color:var(--green-deep);margin-top:18px}
   .link{font-size:17px;color:var(--green);font-weight:600}
@@ -5072,6 +5119,43 @@ def tc_check_page():
     .ways{grid-template-columns:1fr}
     .facts{flex-direction:column;align-items:center;gap:14px}
   }
+  /* ---------- the whole page, light sage (2026-12-10, Phanel; same system
+     as the homepage): two-tone headings (second line Fraunces 300), rounded
+     24px sage panels for the sample and the checklist, 16px soft cards,
+     mint check circles, a light rounded footer. Copy unchanged. ---------- */
+  h1 .h-serif,h2 .h-serif{font-family:Fraunces,Georgia,"Times New Roman",serif;font-weight:300;letter-spacing:-.02em}
+  h1 .h-serif{display:block}
+  .proof-line{color:var(--green)}
+  .gray,#what-it-checks{background:var(--sage);margin:0 12px;border-radius:24px}
+  .sample-strip{border-radius:16px;box-shadow:none;border:1px solid var(--line)}
+  .sample-strip:focus-visible{outline:3px solid var(--green)}
+  .ss-label{color:#56635f}
+  .deadlines-box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px 16px;max-width:620px;margin:16px auto 0;text-align:left}
+  .deadlines-box h3{color:var(--ink);font-size:16px;font-weight:650}
+  .dl-sub{color:#56635f}
+  .dl-row{border-top-color:var(--line)}
+  .quote-card{border:0;background:var(--sage);border-radius:16px}
+  .quote-who span{color:#56635f}
+  .quote-src{letter-spacing:0;text-transform:none;font-weight:600;font-size:13.5px}
+  .scope li{background:#fff;border-radius:12px;padding:14px 16px 14px 48px;position:relative;color:var(--ink)}
+  .scope li::before{content:"";position:absolute;left:14px;top:13px;width:22px;height:22px;border-radius:50%;background:#C4E9D7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230D4028' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center/13px no-repeat}
+  .scope .not{color:var(--body)}
+  .scope-footnote{color:#56635f}
+  .facts{gap:14px 40px}
+  .facts span{font-weight:500;color:var(--body)}
+  .facts i{background:#C4E9D7;color:#0D4028}
+  .privacy-note{background:var(--sage);border-radius:16px;padding:18px 22px;color:var(--body);text-align:left}
+  .way{background:var(--sage);border-radius:16px}
+  .way p{color:var(--body)}
+  .learn{color:var(--body)}
+  footer{background:var(--sage);border-top:0;margin:12px;border-radius:24px}
+  footer a:hover{color:var(--green)}
+  @media (max-width:734px){
+    .gray,#what-it-checks{margin:0 8px;border-radius:20px}
+    footer{margin:8px;border-radius:20px}
+    .scope li{padding:12px 14px 12px 44px}
+    .scope li::before{left:12px;top:11px}
+  }
 </style>
 </head>
 <body>
@@ -5131,7 +5215,7 @@ __SITE_NAV__
 <!-- 2. SAMPLE: tapping the strip runs the real sample check (sampleStrip -> demoBtn.click(), counts as tc_sample_btn) -->
 <section class="gray">
   <div class="eyebrow">Sample report</div>
-  <h2>No PDF handy?<br>Run the sample.</h2>
+  <h2>No PDF handy?<br><span class="h-serif">Run the sample.</span></h2>
   <p class="sub">A sample contract with planted mistakes. Not a client file.</p>
   <div class="sample-strip" id="sampleStrip" role="button" tabindex="0" aria-label="Findings from TC Check's sample contract. Open the full sample report.">
     <p class="ss-counts" data-state="tx"><strong>16 findings</strong> &middot; <span class="mf">12 MUST FIX</span> &middot; <span class="rv">4 REVIEW</span> &middot; 12 pages read</p>
@@ -5229,8 +5313,8 @@ __SITE_NAV__
 <!-- 4. TRUST: the privacy lines in one section. Claims are on /trust and
      true of the code: a web upload goes to a temp file that's deleted after
      the check, and TC Check is rule code with no model/LLM dependency. -->
-<section class="gray">
-  <h2>Checked.<br>Then deleted.</h2>
+<section class="trust-sec">
+  <h2>Checked.<br><span class="h-serif">Then deleted.</span></h2>
   <p class="sub">No AI reads your contract.</p>
   <div class="facts">
     <span><i>&#10003;</i>Independent. Not owned by Zillow, a brokerage or an MLS.</span>
@@ -5559,8 +5643,11 @@ function buildForwardNextCta() {
   '</div>';
 }
 
+// DORMANT 2026-12-10 (Phanel): Text an offer is hidden from the public
+// site, so no link to it under a report. Revive: git show e1cd594 for the
+// old agent-alt line.
 function buildAgentAltLink() {
-  return '<p class="agent-alt">Agent writing the offer? <a href="/demo">Draft the next one by text &rarr;</a></p>';
+  return '';
 }
 
 function pickOwnFile() {
@@ -5811,8 +5898,10 @@ function renderResult(data, file, isDemo) {
     html += buildIssueGroups(issues);
     html += buildHowToRead();
     html += buildDeadlines(data);
+    // DORMANT 2026-12-10 (Phanel): the blank-draft note no longer links to
+    // the offer generator (Text an offer is hidden); revive: git show e1cd594.
     if (data.looks_like_blank_draft) {
-      html += '<div class="fixit-cta"><p>This looks like an essentially blank draft &mdash; more gaps than a quick fix. If it hasn&rsquo;t been signed yet, generating a clean one from scratch may be faster than patching every field.</p><a href="/demo">Generate a clean offer &rarr;</a></div>';
+      html += '<div class="fixit-cta"><p>This looks like an essentially blank draft &mdash; more gaps than a quick fix. If it hasn&rsquo;t been signed yet, generating a clean one from scratch may be faster than patching every field.</p></div>';
     }
   }
   html += '</div>';
@@ -5996,6 +6085,12 @@ function escapeHtml(s) {
     import re as _re
     src = _re.sub(r"[^a-zA-Z0-9_-]", "", request.args.get("src", ""))[:60]
     html = first_screen.fill_tokens(html, src)
+    # Two-tone H1 (2026-12-10): the second clause in Fraunces 300. Same
+    # words; first_screen.COPY["tc_h1"] stays the single source of copy.
+    _h1 = first_screen.COPY["tc_h1"]
+    if ", " in _h1:
+        _l1, _l2 = _h1.rsplit(", ", 1)
+        html = html.replace(f"<h1>{_h1}</h1>", f'<h1>{_l1}, <span class="h-serif">{_l2}</span></h1>', 1)
     html = (html.replace("__SITE_CHROME_CSS__", _SITE_CHROME_CSS)
                 .replace("__SITE_NAV__", _site_nav(cta_href="#check", active="tc"))
                 .replace("__SITE_FOOTER__", _SITE_FOOTER)
@@ -6602,6 +6697,33 @@ def api_docusign():
     return jsonify(result), 200 if result["success"] else 500
 
 
+# DORMANT 2026-12-10 (Phanel): the Agent card, off public /pricing (see pricing()).
+_PRICING_AGENT_CARD = """  <div class="pricing-card" id="individual">
+    <h2 class="plan-name">Agent</h2>
+    <p class="plan-desc">Draft offers by text message: a TREC 20-19 in Texas or a CBS1 in Colorado.</p>
+    <div class="price-row">
+      <span class="price-current">$40</span>
+      <span class="price-period">/month</span>
+    </div>
+    <ul class="features">
+      <li><span class="check">&#10003;</span> Deal Notepad: notes become a Deal Sheet</li>
+      <li><span class="check">&#10003;</span> Saved transaction notes</li>
+      <li><span class="check">&#10003;</span> Action items and reminders from your deal dates</li>
+      <li><span class="check">&#10003;</span> First 3 offers free</li>
+      <li><span class="check">&#10003;</span> Then unlimited offers</li>
+      <li><span class="check">&#10003;</span> Address, price and closing date filled in for you</li>
+      <li><span class="check">&#10003;</span> Every offer kept 5 years in your dashboard</li>
+      <li><span class="check">&#10003;</span> Cancel anytime</li>
+    </ul>
+    <form action="/create-checkout-session" method="POST">
+      <input type="hidden" name="plan" value="starter">
+      <button type="submit" class="cta-btn ghost">Subscribe &mdash; $40/mo</button>
+    </form>
+    <div class="plan-sub" aria-hidden="true"></div>
+  </div>
+"""
+
+
 @app.route("/pricing")
 def pricing():
     html = """
@@ -6611,32 +6733,33 @@ def pricing():
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pricing — TxtAnOffer</title>
-<meta name="description" content="TC Check is free for agents, TCs and brokers: drop a Texas resale, condo, land or farm and ranch contract, or a Colorado CBS1 or Land, and see what title would kick back. Agent plan $40/mo for unlimited offers by text. Brokerage $349/mo covers your whole roster.">
+<meta name="description" content="TC Check is free for agents, TCs and brokers: drop a Texas resale, condo, land or farm and ranch contract, or a Colorado CBS1 or Land, and see what title would kick back. Brokerage $149/mo covers your whole roster.">
 <meta property="og:title" content="TxtAnOffer Pricing — Free to Check, Simple to Scale">
-<meta property="og:description" content="TC Check is free. Agent plan $40/mo, Brokerage $349/mo for your whole roster.">
+<meta property="og:description" content="TC Check is free. Brokerage $149/mo for your whole roster.">
 <meta property="og:url" content="https://txtanoffer.com/pricing">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="TxtAnOffer Pricing — Free to Check, Simple to Scale">
-<meta name="twitter:description" content="TC File Check is free. Agent plan $40/mo, Brokerage $349/mo for your whole roster.">
+<meta name="twitter:description" content="TC File Check is free. Brokerage $149/mo for your whole roster.">
 <link rel="icon" href="/static/favicon.ico?v=2" type="image/x-icon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+<link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Fraunces:opsz,wght@9..144,300&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Fraunces:opsz,wght@9..144,300&display=swap" rel="stylesheet"></noscript>
 <style>
   :root {
-    --bg: #F5F5F7;
+    /* light sage (2026-12-10), the homepage's palette */
+    --bg: #F1F5F1;
     --bg-card: #fff;
     --border: rgba(15,31,47,0.08);
-    --border-hover: rgba(11,93,82,0.35);
-    --text: #0f1f2f;
-    --text-muted: #5a6b7a;
-    --text-dim: #5f707f;
-    --accent: #0b5d52;
-    --accent-light: #16806e;
-    --accent-dark: #0a3a33;
-    --accent-tint: #E7F3F1;
-    --radius: 1.25rem;
+    --border-hover: rgba(71,107,90,0.40);
+    --text: #111;
+    --text-muted: #404040;
+    --text-dim: #56635f;
+    --accent: #476B5A;
+    --accent-light: #5a8170;
+    --accent-dark: #3F5F50;
+    --accent-tint: #e9f1eb;
+    --radius: 1rem;
     --radius-sm: 0.85rem;
     --transition: all 0.2s ease;
   }
@@ -6677,10 +6800,8 @@ def pricing():
   /* Header */
   .page-header {text-align:center;padding:4rem 2rem 3rem;max-width:700px;margin:0 auto;}
   .page-header h1 {font-size:2.75rem;font-weight:800;letter-spacing:-0.03em;margin-bottom:0.75rem;color:var(--text);}
-  .page-header h1 .gradient {
-    background:linear-gradient(135deg,var(--accent-light),var(--accent));
-    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-  }
+  .page-header h1 {font-weight:700;}
+  .page-header h1 .gradient {font-family:Fraunces,Georgia,serif;font-weight:300;letter-spacing:-0.02em;}
   .page-header p {color:var(--text-muted);font-size:1.1rem;line-height:1.6;}
 
   /* Pricing Grid */
@@ -6726,11 +6847,22 @@ def pricing():
     transition:var(--transition);text-decoration:none;
   }
   .cta-btn:hover {transform:translateY(-2px);box-shadow:0 8px 24px rgba(11,93,82,0.25);}
-  .cta-btn.primary {background:#f5c242;border-color:#f5c242;color:#0f1f2f;font-weight:700;}
-  .cta-btn.primary:hover {background:#ffd25e;border-color:#ffd25e;box-shadow:0 8px 24px rgba(245,194,66,0.35);}
-  .cta-btn.dark {background:#0a3f3a;border-color:#0a3f3a;}
-  .cta-btn.ghost {background:#fff;border-color:#0a3f3a;color:#0a3f3a;}
-  .cta-btn.ghost:hover {background:#0a3f3a;color:#fff;}
+  .cta-btn {border-radius:9999px;font-weight:650;}
+  .cta-btn.primary {background:var(--accent);border-color:var(--accent);color:#fff;}
+  .cta-btn.primary:hover {background:var(--accent-dark);border-color:var(--accent-dark);box-shadow:none;}
+  .cta-btn.dark {background:#fff;border-color:#fff;color:var(--accent-dark);}
+  .cta-btn.dark:hover {box-shadow:none;background:#C4E9D7;border-color:#C4E9D7;}
+  .cta-btn.ghost {background:#fff;border-color:var(--accent);color:var(--accent-dark);}
+  .cta-btn.ghost:hover {background:var(--accent-tint);}
+  /* Brokerage: the one solid sage card (homepage pricing idiom), with the
+     Founding Broker line as a mint pill. */
+  .pricing-card.featured {background:var(--accent);border-color:var(--accent);color:#fff;}
+  .pricing-card.featured .plan-name,.pricing-card.featured .price-current {color:#fff;}
+  .pricing-card.featured .plan-desc,.pricing-card.featured .price-period,.pricing-card.featured .features li {color:#fff;}
+  .pricing-card.featured .check {color:#C4E9D7;}
+  .pricing-card.featured .featured-badge {background:#C4E9D7;color:#0D4028;border-color:#C4E9D7;}
+  .founding-pill {display:inline-block;background:#C4E9D7;color:#0D4028;font-size:0.8rem;font-weight:650;line-height:1.35;padding:0.4rem 0.85rem;border-radius:9999px;margin:-0.5rem 0 1.25rem;}
+  .plan-sub .sub-link {background:none;border:none;padding:0;font:inherit;font-size:0.85rem;color:#fff;text-decoration:underline;cursor:pointer;}
   /* Same-height slot under every button, so the Brokerage card's secondary
      link doesn't push its main button above the other two. */
   .plan-sub {min-height:1.4rem;margin-top:0.75rem;text-align:center;font-size:0.85rem;}
@@ -6772,6 +6904,46 @@ def pricing():
     .nav-links a { padding: 0.75rem 0; border-bottom: 1px solid rgba(15,31,47,0.08); }
     .nav-links a:last-child { border-bottom: none; }
   }
+  /* ---------- /pricing in the homepage's light sage system (2026-12-10,
+     Phanel): white page, the header and cards on a rounded 24px sage panel,
+     white cards with a mint price pill and mint check circles, Brokerage
+     as the one solid sage card, questions as thin-divider rows, the light
+     site footer. Markup and every id/form/data-evt unchanged. ---------- */
+  body {background:#fff;}
+  .page-header h1 {font-size:3.2rem;letter-spacing:-0.035em;line-height:1.06;}
+  .page-header h1 .gradient {display:block;}
+  .page-header p {color:#404040;}
+  .price-panel {background:#F1F5F1;margin:12px;border-radius:24px;padding-bottom:2.5rem;}
+  .pricing-card {border:0;border-radius:16px;box-shadow:none;padding:2rem 1.75rem 1.75rem;}
+  .pricing-card:hover {transform:none;box-shadow:0 14px 30px -18px rgba(71,107,90,.45);}
+  .price-row {margin-bottom:1rem;}
+  .price-current {font-size:1.45rem;font-weight:700;letter-spacing:-0.01em;background:#C4E9D7;color:#0D4028;padding:0.3rem 1rem;border-radius:9999px;}
+  .price-period {color:var(--text-dim);}
+  .pricing-card.featured .price-current {color:#0D4028;}
+  .check {flex:none;width:20px;height:20px;border-radius:50%;background:#C4E9D7;color:#0D4028;font-size:0.7rem;display:grid;place-items:center;margin-top:0.1rem;}
+  .pricing-card.featured .check {color:#0D4028;}
+  .features li {color:#404040;font-size:0.9rem;}
+  .value-section {border-top:0 !important;max-width:760px;}
+  .value-section h2 {font-weight:700 !important;font-size:2rem !important;letter-spacing:-0.02em;}
+  .value-grid {display:block;}
+  .value-card {background:none;border:0;border-top:1px solid #e1e8e2;border-radius:0;box-shadow:none;padding:1.4rem 0.25rem;}
+  .value-card:last-child {border-bottom:1px solid #e1e8e2;}
+  .value-title {font-size:1.1rem;font-weight:650;text-transform:none;letter-spacing:0;color:var(--text);margin-bottom:0.4rem;}
+  .value-text {color:#404040;font-size:0.98rem;}
+  .footer-note a {color:var(--accent-dark);}
+  footer{background:#F1F5F1;margin:12px;border-radius:24px;padding:22px max(22px,calc((100% - 1024px)/2)) 30px;font-size:12px;color:#56635f}
+  footer .legal{line-height:1.6;padding-bottom:16px;border-bottom:1px solid #e1e8e2}
+  footer .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:18px 0;border-bottom:1px solid #e1e8e2}
+  footer .cols b{display:block;color:#111;font-weight:600;margin-bottom:8px}
+  footer .cols a{display:block;margin-bottom:6px}
+  footer a:hover{color:var(--accent)}
+  footer .copy{padding-top:14px}
+  @media(max-width:600px) {
+    .page-header h1 {font-size:2.3rem;}
+    .price-panel {margin:8px;border-radius:20px;}
+    footer {margin:8px;border-radius:20px;}
+    footer .cols {grid-template-columns:1fr 1fr;}
+  }
 </style>
 </head>
 <body>
@@ -6803,12 +6975,13 @@ def pricing():
 })();
 </script>
 
+<div class="price-panel">
 <div class="page-header">
   <h1>Free to check.<br><span class="gradient">Simple to scale.</span></h1>
-  <p>Check Texas and Colorado contracts free, whether you're an agent, a TC or a broker. Pay only to draft offers by text, or to cover your whole brokerage.</p>
+  <p>Check Texas and Colorado contracts free, whether you're an agent, a TC or a broker. Pay only to cover your whole brokerage.</p>
 </div>
 
-<div class="pricing-grid" style="max-width:1000px;">
+<div class="pricing-grid" style="max-width:780px;">
 
   <div class="pricing-card" id="tc-check">
     <h2 class="plan-name">TC Check</h2>
@@ -6828,57 +7001,38 @@ def pricing():
     <div class="plan-sub" aria-hidden="true"></div>
   </div>
 
-  <div class="pricing-card" id="individual">
-    <h2 class="plan-name">Agent</h2>
-    <p class="plan-desc">Draft offers by text message: a TREC 20-19 in Texas or a CBS1 in Colorado.</p>
-    <div class="price-row">
-      <span class="price-current">$40</span>
-      <span class="price-period">/month</span>
-    </div>
-    <ul class="features">
-      <li><span class="check">&#10003;</span> Deal Notepad: notes become a Deal Sheet</li>
-      <li><span class="check">&#10003;</span> Saved transaction notes</li>
-      <li><span class="check">&#10003;</span> Action items and reminders from your deal dates</li>
-      <li><span class="check">&#10003;</span> First 3 offers free</li>
-      <li><span class="check">&#10003;</span> Then unlimited offers</li>
-      <li><span class="check">&#10003;</span> Address, price and closing date filled in for you</li>
-      <li><span class="check">&#10003;</span> Every offer kept 5 years in your dashboard</li>
-      <li><span class="check">&#10003;</span> Cancel anytime</li>
-    </ul>
-    <form action="/create-checkout-session" method="POST">
-      <input type="hidden" name="plan" value="starter">
-      <button type="submit" class="cta-btn ghost">Subscribe &mdash; $40/mo</button>
-    </form>
-    <div class="plan-sub" aria-hidden="true"></div>
-  </div>
+  <!-- DORMANT 2026-12-10 (Phanel): the $40 Agent plan sells Text an offer,
+       which is hidden from the public site. Its card shows only on
+       /pricing?plan=agent, the link the SMS paywall texts existing trial
+       users; backend plan handling is unchanged. -->
+  __AGENT_CARD__
 
   <div class="pricing-card featured" id="brokerage">
     <span class="featured-badge">For managing brokers</span>
     <h2 class="plan-name">Brokerage</h2>
     <p class="plan-desc">Every agent on your roster, covered.</p>
     <div class="price-row">
-      <span class="price-current">$349</span>
+      <span class="price-current">$149</span>
       <span class="price-period">/month</span>
     </div>
+    <span class="founding-pill">__FOUNDING_LINE__</span>
     <ul class="features">
-      <li><span class="check">&#10003;</span> Everything in Agent, plus:</li>
-      <li><span class="check">&#10003;</span> Every agent&rsquo;s offer checked before it&rsquo;s sent</li>
-      <li><span class="check">&#10003;</span> Unlimited offers for all your agents</li>
+      <!-- DORMANT 2026-12-10 (Phanel): "Everything in Agent", "Every agent's
+           offer checked before it's sent" and "Unlimited offers for all your
+           agents" came off with Text an offer; revive with it. -->
       <li><span class="check">&#10003;</span> Team workspace for your roster (Transaction Workspace and roster dashboard)</li>
       <li><span class="check">&#10003;</span> Contract archive: forward or drop executed contracts, checked and kept 5 years, searchable by address</li>
     </ul>
     <a href="/brokers" class="cta-btn dark" data-evt="pricing_audit_cta">Start with a free 20-file audit</a>
-    <form action="/create-checkout-session" method="POST" class="plan-sub">
-      <input type="hidden" name="plan" value="brokerage">
-      <button type="submit" style="background:none;border:none;padding:0;font:inherit;font-size:0.85rem;color:var(--text-muted);text-decoration:underline;cursor:pointer;">Ready now? Subscribe &mdash; $349/mo</button>
-    </form>
+    __BROKERAGE_SUB__
   </div>
 
 </div>
 
 <p style="text-align:center;font-size:0.9rem;color:var(--text-muted);padding:0 1rem 0.4rem;">Title company? <b>TC Check is free for your agents</b> &mdash; <a href="mailto:support@txtanoffer.com?subject=Title%20partner%20placement" style="color:var(--accent-dark);font-weight:600;">ask about a partner placement</a>.</p>
 
-<p style="text-align:center;font-size:0.9rem;color:var(--text-muted);padding:0 1rem 2.5rem;">Multi-office brokerage or franchise? <a href="mailto:support@txtanoffer.com?subject=Multi-office%20pricing" style="color:var(--accent-dark);font-weight:600;">Contact us</a> for custom terms.</p>
+<p style="text-align:center;font-size:0.9rem;color:var(--text-muted);padding:0 1rem 0;">Multi-office brokerage or franchise? <a href="mailto:support@txtanoffer.com?subject=Multi-office%20pricing" style="color:var(--accent-dark);font-weight:600;">Contact us</a> for custom terms.</p>
+</div><!-- /price-panel -->
 
 <div class="value-section" style="border-top:1px solid var(--border);">
   <h2 style="text-align:center;font-size:1.4rem;font-weight:800;margin-bottom:1.5rem;color:var(--text);">Questions</h2>
@@ -6889,7 +7043,7 @@ def pricing():
     </div>
     <div class="value-card">
       <div class="value-title">Do you keep my client&rsquo;s file?</div>
-      <div class="value-text">No. A file you check is deleted right after your report. If TC Check can&rsquo;t read it and you choose to send it to us for a hand check, that copy stays in our inbox until we delete it. If you get the report by email, its subject line includes the property address, and for bulk checks we keep each file&rsquo;s name and issue count, viewable at your batch link. The other exception is on purpose: on the Brokerage plan, contracts you forward or upload to your archive, and offers your agents text in, are kept 5 years for your records.</div>
+      <div class="value-text">No. A file you check is deleted right after your report. If TC Check can&rsquo;t read it and you choose to send it to us for a hand check, that copy stays in our inbox until we delete it. If you get the report by email, its subject line includes the property address, and for bulk checks we keep each file&rsquo;s name and issue count, viewable at your batch link. The other exception is on purpose: on the Brokerage plan, contracts you forward or upload to your archive are kept 5 years for your records.</div>
     </div>
     <div class="value-card">
       <div class="value-title">Can I cancel?</div>
@@ -6904,6 +7058,7 @@ def pricing():
   <a href="/tc-check" data-evt="pricing_check_cta">&larr; Try TC File Check</a> &middot; <a href="/">Home</a>
 </div>
 
+__SITE_FOOTER__
 </body>
 </html>
 """
@@ -6913,6 +7068,20 @@ def pricing():
     # never touching / or /tc-check, so without this the ta_src cookie
     # never gets set for that traffic and every resulting checkout/signup
     # silently misattributes as "direct" no matter how the visit is tagged.
+    # Checkout buttons only when Stripe's Price matches the shown amount
+    # (_stripe_price_matches); otherwise the same slot is an email link.
+    subs = []
+    if _stripe_price_matches(STRIPE_PRICE_ID_BROKERAGE_FOUNDING, FOUNDING_BROKER_PRICE_USD):
+        subs.append('<form action="/create-checkout-session" method="POST"><input type="hidden" name="plan" value="brokerage_founding">'
+                    f'<button type="submit" class="sub-link">Claim a founding spot &mdash; ${FOUNDING_BROKER_PRICE_USD}/mo</button></form>')
+    else:
+        subs.append('<a class="sub-link" href="mailto:support@txtanoffer.com?subject=Founding%20broker%20pricing">Ask about a founding spot</a>')
+    if _stripe_price_matches(STRIPE_PRICE_ID_BROKERAGE, BROKERAGE_PRICE_USD):
+        subs.append('<form action="/create-checkout-session" method="POST"><input type="hidden" name="plan" value="brokerage">'
+                    f'<button type="submit" class="sub-link">Ready now? Subscribe &mdash; ${BROKERAGE_PRICE_USD}/mo</button></form>')
+    html = html.replace("__BROKERAGE_SUB__", '<div class="plan-sub">' + " &middot; ".join(subs) + '</div>')
+    html = html.replace("__FOUNDING_LINE__", FOUNDING_BROKER_LINE).replace("__SITE_FOOTER__", _SITE_FOOTER)
+    html = html.replace("__AGENT_CARD__", _PRICING_AGENT_CARD if request.args.get("plan") == "agent" else "")
     import re as _re
     src = _re.sub(r"[^a-zA-Z0-9_-]", "", request.args.get("src", ""))[:60]
     resp = make_response(html)
@@ -6926,17 +7095,33 @@ def pricing():
 def create_checkout_session():
     """Create Stripe checkout session for subscription"""
     plan = request.form.get("plan", "starter")
-    if plan not in ("starter", "professional", "brokerage"):
+    if plan not in ("starter", "professional", "brokerage", "brokerage_founding"):
         plan = "starter"
     price_map = {
         "starter": STRIPE_PRICE_ID,
         "professional": STRIPE_PRICE_ID_PRO,
         "brokerage": STRIPE_PRICE_ID_BROKERAGE,
+        # No fallback to any other Price: an unset founding Price means
+        # "contact us", never a checkout at some other amount.
+        "brokerage_founding": STRIPE_PRICE_ID_BROKERAGE_FOUNDING,
     }
-    price_id = price_map.get(plan, STRIPE_PRICE_ID)
+    price_id = price_map.get(plan, "")
 
     if not stripe.api_key or not price_id:
+        if plan == "brokerage_founding":
+            return redirect("mailto:support@txtanoffer.com?subject=Founding%20broker%20pricing")
         return redirect("mailto:support@txtanoffer.com?subject=Early%20Adopter%20Signup")
+    # The two public Brokerage prices must match what Stripe will charge
+    # (2026-12-10): if the Price on Railway isn't $149 / $99 a month, send
+    # the buyer to email instead of a checkout at the wrong amount.
+    public_usd = {"brokerage": BROKERAGE_PRICE_USD, "brokerage_founding": FOUNDING_BROKER_PRICE_USD}.get(plan)
+    if public_usd and not _stripe_price_matches(price_id, public_usd):
+        return redirect("mailto:support@txtanoffer.com?subject=Brokerage%20plan%20signup")
+    # A founding checkout provisions exactly like "brokerage" (the webhook
+    # and subscriptions key off metadata plan); the offer is tagged apart.
+    offer = "founding" if plan == "brokerage_founding" else ""
+    if offer:
+        plan = "brokerage"
 
     # Same ta_src first-touch cookie /signup and /pricing already read --
     # carried into Stripe's own session metadata so the webhook below can
@@ -6960,7 +7145,7 @@ def create_checkout_session():
         success_url=request.host_url + 'success?session_id={CHECKOUT_SESSION_ID}',
         cancel_url=request.host_url + 'pricing',
         allow_promotion_codes=True,
-        metadata={'plan': plan, 'source': checkout_src},
+        metadata=dict({'plan': plan, 'source': checkout_src}, **({'offer': offer} if offer else {})),
     )
     if plan == "brokerage":
         checkout_kwargs['custom_fields'] = [{
@@ -6976,6 +7161,30 @@ def create_checkout_session():
         return jsonify(error=str(e)), 400
 
 
+_BROKERAGE_SUCCESS_HTML = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex"><title>Welcome — TxtAnOffer</title>
+<style>
+  body{font-family:Inter,-apple-system,system-ui,sans-serif;background:#F1F5F1;color:#111;margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem}
+  .card{background:#fff;border-radius:16px;padding:2.25rem 2rem;max-width:520px;width:100%}
+  h1{font-size:1.8rem;font-weight:700;letter-spacing:-.02em;margin:1rem 0 .5rem}
+  p,li{color:#404040;line-height:1.6;font-size:.98rem}
+  ol{margin:1rem 0 1.5rem 1.2rem}
+  .btn{display:inline-block;background:#476B5A;color:#fff;font-weight:650;padding:.8rem 1.5rem;border-radius:9999px;text-decoration:none}
+</style></head><body><div class="card">
+  <a href="/"><img src="/static/logo-wordmark.png?v=2" alt="TxtAnOffer" style="height:28px;width:auto"></a>
+  <h1>Your Brokerage plan is active.</h1>
+  <p>Thanks for signing up. Here&rsquo;s what happens next:</p>
+  <ol>
+    <li>We email your brokerage join code and dashboard link to the address you used at checkout.</li>
+    <li>Use the join code to bulk-check up to 200 files per batch at <a href="/tc-check/bulk">txtanoffer.com/tc-check/bulk</a>.</li>
+    <li>Forward executed contracts to tc@check.txtanoffer.com from your brokerage email; each one is checked and kept 5 years.</li>
+  </ol>
+  <p>Questions? <a href="mailto:support@txtanoffer.com">support@txtanoffer.com</a>, a real person answers.</p>
+  <a class="btn" href="/tc-check">Check a file</a>
+</div></body></html>"""
+
+
 @app.route("/success")
 def success():
     """Payment success page"""
@@ -6984,6 +7193,19 @@ def success():
     # session_id, which any visitor got) -- neither proves the visitor owns
     # that number. The PROFILE keyword texts the link to the phone itself.
     # Security audit 2026-10-23.
+    # 2026-12-10: a Brokerage checkout lands here too; with Text an offer
+    # dormant, it gets its own next steps (the webhook emails the join code
+    # and dashboard link) instead of "text PROFILE / unlimited offers".
+    is_brokerage = False
+    sid = (request.args.get("session_id") or "")[:200]
+    if sid and stripe.api_key:
+        try:
+            meta = stripe.checkout.Session.retrieve(sid).get("metadata") or {}
+            is_brokerage = meta.get("plan") == "brokerage"
+        except Exception as e:
+            print(f"[SUCCESS] session lookup failed: {e}")
+    if is_brokerage:
+        return _BROKERAGE_SUCCESS_HTML
     return f"""
 <!DOCTYPE html>
 <html lang="en">
@@ -8011,6 +8233,7 @@ def signup():
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex"><!-- DORMANT 2026-12-10 (Phanel): Text an offer hidden; page kept for existing users -->
 <title>Sign Up — TxtAnOffer</title>
 <link rel="icon" href="/static/favicon.ico?v=2" type="image/x-icon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8132,7 +8355,7 @@ def login():
     if message == "sent":
         msg_html = '<div class="msg success">Check your texts! We sent a login link to your phone.</div>'
     elif message == "not_found":
-        msg_html = '<div class="msg error">No account found for that number. <a href="/signup">Sign up first</a>.</div>'
+        msg_html = '<div class="msg error">No account found for that number.</div>'
     elif message == "error":
         msg_html = '<div class="msg error">Could not send SMS. Text DASHBOARD to (833) 897-0333 instead.</div>'
 
@@ -8203,7 +8426,7 @@ def login():
     </form>
     {msg_html}
   </div>
-  <p class="alt">Don't have an account? <a href="/signup">Sign up</a></p>
+  <!-- DORMANT 2026-12-10 (Phanel): no "Sign up" link (the phone signup is Text an offer's) -->
   <p class="alt">Managing broker? <a href="/broker/login">Sign in to your brokerage dashboard &amp; archive</a></p>
 </div>
 </body>
@@ -8406,7 +8629,7 @@ def terms():
     <p>We are likewise NOT affiliated with, endorsed by, or partnered with the Colorado Real Estate Commission or the Colorado Division of Real Estate. Colorado forms are used as published by the Commission for public use; the Service fills in their blanks and does not modify their printed text. The Colorado forms currently supported are the CBS1 (mandatory January 1, 2026) and, for checking or drafting, the Agreement to Amend/Extend Contract, Counterproposal, Inspection Objection Notice, Source of Water Addendum and Exclusive Right-to-Buy Listing Contract. The same responsibility to confirm the current form version applies.</p>
 
     <h2><span class="section-num">6.</span> Subscription, Payment, and Cancellation</h2>
-    <p><strong>Pricing:</strong> Plans start at $40.00 per month, billed monthly via Stripe. See <a href="/pricing" style="color:var(--accent-light);">pricing page</a> for current tiers.</p>
+    <p><strong>Pricing:</strong> Paid plans are billed monthly via Stripe. See <a href="/pricing" style="color:var(--accent-light);">pricing page</a> for current tiers.</p>
     <p><strong>Billing cycle:</strong> Your subscription renews automatically on the same date each month. You will be charged at the beginning of each billing period.</p>
     <p><strong>Cancellation:</strong> You may cancel your subscription at any time by emailing support@txtanoffer.com. Cancellation takes effect at the end of your current billing period — you retain access until that date.</p>
     <p><strong>Refunds:</strong> Payments are non-refundable. We do not provide prorated refunds for partial months. If you cancel mid-cycle, you retain access through the remainder of the paid period but will not receive a refund for unused time.</p>
@@ -8860,20 +9083,26 @@ def faq():
     <p><strong>No</strong> &mdash; and that's important. TxtAnOffer is an independent tool that fills publicly available TREC promulgated forms (currently TREC 20-19, mandatory as of __TREC_FORM_DATE__). We are not affiliated with, endorsed by, or partnered with the Texas Real Estate Commission. You, the licensed agent, are responsible for reviewing every field before signing.</p>
   </div>
 
+<!--DORMANT-SMS-->
   <div class="faq-item">
     <h2>What if the parser gets a number wrong?</h2>
     <p>Every generated PDF is a draft. You must review all fields &mdash; price, dates, address, percentages &mdash; before presenting to clients. The parser handles most phrasings, but you are the final check. Fields like buyer/seller names, earnest money, and financing terms are intentionally left blank for you to complete.</p>
   </div>
+<!--/DORMANT-SMS-->
 
+<!--DORMANT-SMS-->
   <div class="faq-item" id="commands">
     <h2>What can I text TxtAnOffer?</h2>
     <p>Text <strong>(833) 897-0333</strong>. Send your offer terms as <em>price down% days address</em> (e.g. <em>"725k 3% 21day 123 Main St, Austin, TX"</em>), then reply <strong>YES</strong> to create the PDF or <strong>NO</strong> to cancel. Other commands: <strong>DASHBOARD</strong> for a link to your offer history, <strong>STATUS</strong> for your plan and usage, <strong>PROFILE</strong> to edit your agent info, <strong>AMEND</strong> to change a sent offer (below), <strong>HELP</strong> to get this menu by text, and <strong>STOP</strong> to unsubscribe. <a href="/demo#commands" style="color:var(--accent-dark);">See the full command list &rarr;</a></p>
   </div>
+<!--/DORMANT-SMS-->
 
+<!--DORMANT-SMS-->
   <div class="faq-item">
     <h2>Can I amend an offer after I've already sent it?</h2>
     <p>Yes &mdash; text <strong>AMEND &lt;address&gt; price &lt;value&gt;</strong> or <strong>AMEND &lt;address&gt; close +&lt;days&gt;</strong> (e.g. <em>"AMEND 123 Main St price 730k"</em> or <em>"AMEND 123 Main St close +10"</em>) and you'll get back a filled TREC 39-11 Amendment for that contract. It's included on every plan, works the same way in the <a href="/demo" style="color:var(--accent-dark);">web demo</a>, and shows up nested under the original offer on your <strong>Dashboard</strong>. Only the price or closing-date field you asked to change is filled &mdash; everything else on the form is left blank for you to complete, same as the main contract.</p>
   </div>
+<!--/DORMANT-SMS-->
 
   <div class="faq-item">
     <h2>Do you store my texts or offers?</h2>
@@ -8886,15 +9115,19 @@ def faq():
     <p>TxtAnOffer is designed for residential resale using TREC Form 20-19. For commercial, new construction, or complex transactions, consult a Texas real estate attorney.</p>
   </div>
 
+<!--DORMANT-SMS-->
   <div class="faq-item">
     <h2>Will I get reminded before an offer's closing date?</h2>
     <p>Yes &mdash; TxtAnOffer sends a one-time text a few days before the closing date of an offer you generated, so it doesn't slip past you. It's one of the few texts we send without you texting first. The others are deadline reminders and a notice after a listing agent responds to your offer link, and, on the free trial, up to 2 tips on using the service. Reply STOP anytime to opt out of all messages.</p>
   </div>
+<!--/DORMANT-SMS-->
 
+<!--DORMANT-SMS-->
   <div class="faq-item">
     <h2>What happens if my text doesn't go through?</h2>
     <p>You'll receive a confirmation reply for every offer received, generally within seconds. If you don't get one within 30 seconds, try again or use the <a href="/demo" style="color:var(--accent-dark);">web interface</a> at txtanoffer.com/demo.</p>
   </div>
+<!--/DORMANT-SMS-->
 
   <div class="faq-item">
     <h2>Do I need E&amp;O insurance to use TxtAnOffer?</h2>
@@ -8905,6 +9138,11 @@ def faq():
 </div>
 </body>
 </html>"""
+    # DORMANT 2026-12-10 (Phanel): Text an offer is hidden site-wide, so the
+    # SMS-only answers (marked <!--DORMANT-SMS-->) aren't rendered. Revive:
+    # drop this re.sub.
+    import re as _re
+    html = _re.sub(r"<!--DORMANT-SMS-->.*?<!--/DORMANT-SMS-->\n", "", html, flags=_re.S)
     return html.replace("__TREC_FORM_DATE__", TREC_FORM_CURRENT_AS_OF)
 
 
@@ -9113,7 +9351,7 @@ def trec_changes():
     <span class="tag">TREC 25-17 &middot; 9-18 &middot; 30-18</span>
     <h2>Farm and ranch, land and condo contracts</h2>
     <p>The 20-19 isn't TREC's only purchase contract. Farm and ranch property goes on the <b>TREC 25-17 Farm and Ranch Contract</b>, unimproved land on the <b>9-18</b>, and condominiums on the <b>30-18</b>. The 25-17 replaced the 25-16, which still downloads from TREC's site, so check the "TREC NO." in the footer before you use a saved copy.</p>
-    <div class="handled"><b>How TxtAnOffer handles it:</b> TC Check reads all three, and flags a replaced edition. Offers by text are drafted on the 20-19 only. For the 25-17's own paragraphs (acreage adjustment, leases, water disclosure), see the <a href="/guides/trec-25-17-farm-and-ranch-contract">TREC 25-17 farm and ranch contract checklist</a>.</div>
+    <div class="handled"><b>How TxtAnOffer handles it:</b> TC Check reads all three, and flags a replaced edition. For the 25-17's own paragraphs (acreage adjustment, leases, water disclosure), see the <a href="/guides/trec-25-17-farm-and-ranch-contract">TREC 25-17 farm and ranch contract checklist</a>.</div>
   </div>
 
   <div class="sources-box">
@@ -9129,9 +9367,10 @@ def trec_changes():
     <strong>This page is for general information only -- it is not legal advice and is not a substitute for advice from a licensed Texas real estate attorney.</strong> TxtAnOffer is an independent, third-party tool and is NOT affiliated with, endorsed by, or partnered with the Texas Real Estate Commission (TREC). "TREC" and the form numbers referenced above are designations of the Texas Real Estate Commission. We use publicly available TREC promulgated forms as templates; if TREC revises or replaces a form, there may be a delay before this page and the Service are updated. You, the licensed agent, are responsible for independently confirming that the form version used is current and appropriate for your transaction. See our <a href="/terms" style="color:var(--text);text-decoration:underline;">Terms of Service</a> for the full disclaimer.
   </div>
 
+  <!-- DORMANT 2026-12-10 (Phanel): this CTA sold Text an offer ("Text your offer terms and get back a contract built on the current form"); it now points at TC Check. -->
   <div class="cta-row">
-    <p>Text your offer terms and get back a contract built on the current form -- every time.</p>
-    <a href="/">Try it free, no card needed &rarr;</a>
+    <p>Check a filled contract against the current form before it goes to title.</p>
+    <a href="/tc-check" data-evt="guide_check_cta">Check a contract free &rarr;</a>
   </div>
 
   <p class="foot">Questions about a specific form change? Email <a href="mailto:support@txtanoffer.com">support@txtanoffer.com</a>.<br><a href="/">&larr; Back to home</a> &middot; <a href="/faq">FAQ</a> &middot; <a href="/terms">Terms</a></p>
@@ -9620,6 +9859,7 @@ def text_an_offer():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex"><!-- DORMANT 2026-12-10 (Phanel): Text an offer hidden; page kept for existing users -->
   <title>Text an offer: how it works — TxtAnOffer</title>
   <meta name="description" content="Text the price, down payment, closing days and address to (833) 897-0333. Reply YES and get a TREC 20-19 draft with those terms filled in, plus the 40-11 when there's a loan. What it reads, what it fills, what stays yours.">
   <link rel="icon" href="/static/favicon.ico?v=2" type="image/x-icon">
@@ -9733,7 +9973,7 @@ def about():
   <p class="sig">Phanel Jean-Baptiste<span>Founder, TxtAnOffer</span></p>
 </section>
 <div class="company">
-  <div class="box">TxtAnOffer is a contract checker for Texas and Colorado real estate: <a href="/tc-check" data-evt="about_check_cta">TC Check</a> flags errors in filled TREC and Colorado contracts before title; agents can also draft offers by text and keep deal notes in the <a href="/#notepad">Deal Notepad</a>.</div>
+  <div class="box">TxtAnOffer is a contract checker for Texas and Colorado real estate: <a href="/tc-check" data-evt="about_check_cta">TC Check</a> flags errors in filled TREC and Colorado contracts before title.</div><!-- DORMANT 2026-12-10 (Phanel): the "agents can also draft offers by text" clause came off with Text an offer -->
 </div>
 """ + _SITE_FOOTER + """</body>
 </html>
@@ -9844,7 +10084,7 @@ _GUIDES = {
 
 <h2>What TxtAnOffer is built for</h2>
 <p>TxtAnOffer checks one file at a time, before it goes anywhere. TC Check reads an executed TREC 20-19, 30-18, 9-18 or 25-17 (plus the 40-11, 41-3 and 39-11 addenda) or a Colorado CBS1 and checks the content field by field — the Paragraph 3 math, a closing date in 9A that doesn't exist, page 12 receipts that don't match Paragraph 5, initials missing from pages 1 to 9. Every report includes a deadline sheet and an .ics calendar file. The first 3 reports are free with no signup, the file is deleted after the check, and no AI reads your contract — the opposite end of the shelf from an AI-first suite.</p>
-<p>TxtAnOffer also drafts offers by text message and keeps a deal notepad on its paid plans (Agent $40/mo, Brokerage $349/mo). What it does not have: no transaction suite, no forms library, no e-signature, no brokerage audit tooling. It is not a SkySlope replacement and doesn't claim to be.</p>
+<p>TxtAnOffer&rsquo;s paid Brokerage plan ($149/mo) adds a team workspace and a 5-year contract archive for the whole roster. What it does not have: no transaction suite, no forms library, no e-signature, no brokerage audit tooling. It is not a SkySlope replacement and doesn't claim to be.</p>
 
 <h2>Which one checks the contract itself?</h2>
 <p>SkySlope comes closer than most — and still stops at the file's surface. Smart Assist catches a missing signature and a file that disagrees with the MLS record. That's real, and it's aimed at the broker's compliance desk, after the file has been submitted into the suite. What it isn't sold as is a read of the numbers inside the contract: whether 3A plus 3B equals 3C, whether the closing date exists, whether the money receipted on page 12 is the money Paragraph 5 promised. And an agent or TC whose brokerage doesn't run SkySlope can't use any of it.</p>
@@ -9862,7 +10102,7 @@ _GUIDES = {
             ("My brokerage already uses SkySlope. Is a separate check redundant?",
              "SkySlope's audit works on files inside the suite, at the broker's stage, and its Smart Assist flags missing signatures and file-versus-MLS inconsistencies. TC Check works earlier — on the filled form itself, before submission — and checks the content: price math, impossible dates, receipt mismatches. It also works on any file, whether or not it will ever enter SkySlope."),
             ("How do the prices compare?",
-             "TxtAnOffer's first 3 TC Check reports are free with no signup; Agent is $40/mo and Brokerage is $349/mo. SkySlope doesn't publish Suite pricing on its homepage; third-party pricing checks put the Suite from $340/mo, and getting it starts with a demo request. One is a per-person check, the other a brokerage platform — the prices reflect that."),
+             "TxtAnOffer's first 3 TC Check reports are free with no signup, and the Brokerage plan is $149/mo for a whole roster. SkySlope doesn't publish Suite pricing on its homepage; third-party pricing checks put the Suite from $340/mo, and getting it starts with a demo request. They're priced for different jobs: SkySlope runs a brokerage's transaction operation, TxtAnOffer checks the filled contract."),
         ],
     },
     "txtanoffer-vs-dotloop": {
@@ -9880,7 +10120,7 @@ _GUIDES = {
 
 <h2>What TxtAnOffer is built for</h2>
 <p>TxtAnOffer does one narrow job: it reads the filled contract itself. TC Check takes an executed TREC 20-19, 30-18, 9-18 or 25-17 (plus the 40-11, 41-3 and 39-11 addenda) or a Colorado CBS1 and checks the content field by field — whether the Paragraph 3 math adds up, whether the closing date in 9A exists, whether the page 12 receipts match Paragraph 5, whether every page carries the right initials. Every report comes with a deadline sheet and an .ics calendar file. The first 3 reports are free with no signup, the file is deleted after the check, and no AI reads your contract.</p>
-<p>TxtAnOffer also drafts offers by text message and keeps a deal notepad on its paid plans (Agent $40/mo, Brokerage $349/mo). What it does not have: no e-signature, no forms library, no transaction suite. It is not a Dotloop replacement and doesn't claim to be.</p>
+<p>TxtAnOffer&rsquo;s paid Brokerage plan ($149/mo) adds a team workspace and a 5-year contract archive for the whole roster. What it does not have: no e-signature, no forms library, no transaction suite. It is not a Dotloop replacement and doesn't claim to be.</p>
 
 <h2>Which one checks the contract itself?</h2>
 <p>Only one of them reads the numbers. Dotloop's compliance is a workflow: the loop routes the file, the task list tracks what's outstanding, and a person reviews it at the broker's review stage. A human reviewer can catch a bad price — when they have time to add up every paragraph on every file. But nothing in the loop adds 3A and 3B and compares the sum to 3C, tests whether the closing date is a real day, or matches the receipts to Paragraph 5. That validation isn't what the platform sells.</p>
@@ -9898,7 +10138,7 @@ _GUIDES = {
             ("Does Dotloop check my contract for errors?",
              "Dotloop routes the file through task lists and broker review stages, where a person looks it over. It doesn't validate the content field by field — the Paragraph 3 math, whether the closing date exists, whether the receipts match Paragraph 5. That content check is what TC Check does."),
             ("How much does TxtAnOffer cost?",
-             "The first 3 TC Check reports are free and need no signup. After that, Agent is $40/mo and Brokerage is $349/mo. The check is priced as an add-on to the tools you already run, not as a platform you migrate to."),
+             "The first 3 TC Check reports are free and need no signup; after that, add your email and reports stay free. The Brokerage plan, for a whole roster, is $149/mo. The check is priced as an add-on to the tools you already run, not as a platform you migrate to."),
         ],
     },
     "trec-20-19-errors": {
@@ -11427,6 +11667,35 @@ def archive_early_access():
     return resp
 
 
+# DORMANT 2026-12-10 (Phanel): /brokers' Text an offer sections, verbatim, not rendered.
+_BROKERS_SMS_SECTIONS = """  <!-- Moved here from the homepage 2026-10-23 (homepage simplification):
+       the archive steps and the offer-to-closing workflow, Texas copy. -->
+  <h2>Every offer your agents text in, archived for 5 years.</h2>
+  <p>TREC asks you to keep transaction records for 4 years from closing (22 TAC &sect;535.2). Here's how files land in your archive &mdash; your agents don't do anything extra.</p>
+  <ol class="flow">
+    <li><strong>Agents join your roster</strong> &mdash; each agent texts your brokerage's join code before their first offer, or enters it at signup. One time, no per-agent setup.</li>
+    <li><strong>They text the offer</strong> &mdash; the TREC 20-19 comes back in seconds, gets checked for blanks and mismatches, and a copy goes to your TC by email.</li>
+    <li><strong>Changes are filed with it</strong> &mdash; when an agent texts a price or closing-date change (<code>AMEND 123 Main St price 730k</code>), it becomes a 39-11 amendment, archived under the same address.</li>
+    <li><strong>Find it in seconds</strong> &mdash; search by address from your brokerage dashboard, open any PDF, or download the whole archive as a ZIP &mdash; anytime, even if you cancel. <a href="/broker/login" style="color:var(--accent-dark);text-decoration:underline;">Brokerage sign-in &rarr;</a></li>
+  </ol>
+  <p class="fine">Executed contracts too: forward them to tc@check.txtanoffer.com from your brokerage email, or drop them into your archive &mdash; each one is checked and kept 5 years. <a href="/archive" style="text-decoration:underline;">How the contract archive works &rarr;</a></p>
+
+  <h2>From offer to closing, in one place.</h2>
+  <p>TC File Check is the part most people try first. It's one stage of a longer workflow that runs underneath it, start to finish.</p>
+  <ol class="flow">
+    <li><strong>Offer</strong> &mdash; your agents text the terms in and get back a structured offer in seconds &mdash; the starting point everything else builds on, and the first record in your brokerage's archive. For example: <strong>725k 3% 21day 123 Main St, Austin, TX</strong>. Text <a href="sms:+18338970333" data-evt="workflow_offer_sms" style="color:var(--accent-dark);text-decoration:underline;">(833) 897-0333</a>.
+      <span class="fine" style="display:block;margin-top:0.35rem;">By texting, you agree to receive SMS replies and reminders about your offers, plus up to 2 tips on the free trial. Reply STOP to opt out, HELP for help. Msg frequency varies. Msg &amp; data rates may apply. <a href="/privacy" style="color:inherit;text-decoration:underline;">Privacy</a> &middot; <a href="/terms" style="color:inherit;text-decoration:underline;">Terms</a></span></li>
+    <li><strong>TREC Documents</strong> &mdash; the required forms are generated straight from the transaction: 20-19, 39-11, 40-11, IABS, 61-0, 36-11.</li>
+    <li><strong>Compliance &mdash; TC Check</strong> &mdash; checked for completeness, cross-document consistency, and version-to-version comparison &mdash; before it moves forward.</li>
+    <li><strong>Review before it goes out</strong> &mdash; every draft opens on a review page that lists what&rsquo;s still blank. Emailing it to the listing agent stays locked until the required fields are filled.</li>
+    <li><strong>Communication</strong> &mdash; SMS confirmations, email notifications, and a listing-agent accept/decline thread, built in from the first text.</li>
+    <li><strong>Transaction workspace</strong> &mdash; once accepted, a stage timeline and task checklist track the deal &mdash; option period, earnest money, title, financing, inspections, amendments, final walkthrough &mdash; alongside accept/decline status and dashboard visibility.</li>
+    <li><strong>Closing</strong> &mdash; within 5 days of closing, a Closing Checklist pulls it together in one screen: documents complete, signature status, open tasks, and every key date.</li>
+  </ol>
+
+"""
+
+
 @app.route("/brokers")
 def brokers():
     """Managing-broker landing page. The offer is the free 20-file backlog
@@ -11447,16 +11716,17 @@ def brokers():
 <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
   :root {
-    --bg: #F5F5F7;
+    /* light sage (2026-12-10), the homepage's palette */
+    --bg: #F1F5F1;
     --bg-card: #fff;
     --border: rgba(15,31,47,0.08);
-    --text: #0f1f2f;
-    --text-muted: #5a6b7a;
-    --text-dim: #5f707f;
-    --accent: #0b5d52;
-    --accent-light: #16806e;
-    --accent-dark: #0a3a33;
-    --accent-tint: #E7F3F1;
+    --text: #111;
+    --text-muted: #404040;
+    --text-dim: #56635f;
+    --accent: #476B5A;
+    --accent-light: #3F5F50;
+    --accent-dark: #3F5F50;
+    --accent-tint: #e2eae3;
     --radius: 1.25rem;
     --transition: all 0.2s ease;
   }
@@ -11524,6 +11794,7 @@ def brokers():
     background:var(--accent-tint);border-radius:var(--radius);padding:1.5rem 1.75rem;
   }
   .plan ul {margin:0 0 1.25rem 1.2rem;color:var(--text-muted);font-size:0.92rem;}
+  .founding-pill {display:inline-block;background:#C4E9D7;color:#0D4028;font-size:0.85rem;font-weight:650;padding:0.4rem 0.9rem;border-radius:9999px;margin:0.6rem 0 1rem;}
   .plan li {margin-bottom:0.4rem;}
   .flow {margin:0 0 1rem 1.2rem;color:var(--text-muted);font-size:0.95rem;}
   .flow li {margin-bottom:0.6rem;}
@@ -11609,42 +11880,28 @@ def brokers():
 
   <h2>If the audit finds a pattern</h2>
   <div class="plan">
-    <div class="price">$349<span>/month for your whole roster</span></div>
+    <div class="price">$149<span>/month for your whole roster</span></div>
+    <span class="founding-pill">__FOUNDING_LINE__</span>
+    <!-- DORMANT 2026-12-10 (Phanel): with Text an offer hidden, three SMS
+         lines came off this list ("Every agent's offer checked before it's
+         sent", "Agents join with one text", "A text the moment it happens").
+         Revive them with the feature. -->
     <ul>
-      <li>Every agent's offer checked before it's sent</li>
       <li>Bulk-check up to 200 files per batch with your join code</li>
       <li>Contract archive: forward or drop executed contracts &mdash; checked and kept 5 years, searchable by address</li>
       <li>Roster &amp; compliance dashboard, Transaction Workspace and Closing Checklist</li>
-      <li>Agents join with one text &mdash; no per-agent setup</li>
-      <li>A text the moment it happens: a real blocker on any agent&rsquo;s file texts you directly, before it ever reaches title</li>
     </ul>
-    <a class="btn" href="/pricing#brokerage" data-evt="brokers_plan_cta">See the Brokerage plan</a>
+    <div class="btn-row">
+      <a class="btn" href="/pricing#brokerage" data-evt="brokers_plan_cta">See the Brokerage plan</a>
+      __FOUNDING_CTA__
+    </div>
   </div>
 
-  <!-- Moved here from the homepage 2026-10-23 (homepage simplification):
-       the archive steps and the offer-to-closing workflow, Texas copy. -->
-  <h2>Every offer your agents text in, archived for 5 years.</h2>
-  <p>TREC asks you to keep transaction records for 4 years from closing (22 TAC &sect;535.2). Here's how files land in your archive &mdash; your agents don't do anything extra.</p>
-  <ol class="flow">
-    <li><strong>Agents join your roster</strong> &mdash; each agent texts your brokerage's join code before their first offer, or enters it at signup. One time, no per-agent setup.</li>
-    <li><strong>They text the offer</strong> &mdash; the TREC 20-19 comes back in seconds, gets checked for blanks and mismatches, and a copy goes to your TC by email.</li>
-    <li><strong>Changes are filed with it</strong> &mdash; when an agent texts a price or closing-date change (<code>AMEND 123 Main St price 730k</code>), it becomes a 39-11 amendment, archived under the same address.</li>
-    <li><strong>Find it in seconds</strong> &mdash; search by address from your brokerage dashboard, open any PDF, or download the whole archive as a ZIP &mdash; anytime, even if you cancel. <a href="/broker/login" style="color:var(--accent-dark);text-decoration:underline;">Brokerage sign-in &rarr;</a></li>
-  </ol>
-  <p class="fine">Executed contracts too: forward them to tc@check.txtanoffer.com from your brokerage email, or drop them into your archive &mdash; each one is checked and kept 5 years. <a href="/archive" style="text-decoration:underline;">How the contract archive works &rarr;</a></p>
-
-  <h2>From offer to closing, in one place.</h2>
-  <p>TC File Check is the part most people try first. It's one stage of a longer workflow that runs underneath it, start to finish.</p>
-  <ol class="flow">
-    <li><strong>Offer</strong> &mdash; your agents text the terms in and get back a structured offer in seconds &mdash; the starting point everything else builds on, and the first record in your brokerage's archive. For example: <strong>725k 3% 21day 123 Main St, Austin, TX</strong>. Text <a href="sms:+18338970333" data-evt="workflow_offer_sms" style="color:var(--accent-dark);text-decoration:underline;">(833) 897-0333</a>.
-      <span class="fine" style="display:block;margin-top:0.35rem;">By texting, you agree to receive SMS replies and reminders about your offers, plus up to 2 tips on the free trial. Reply STOP to opt out, HELP for help. Msg frequency varies. Msg &amp; data rates may apply. <a href="/privacy" style="color:inherit;text-decoration:underline;">Privacy</a> &middot; <a href="/terms" style="color:inherit;text-decoration:underline;">Terms</a></span></li>
-    <li><strong>TREC Documents</strong> &mdash; the required forms are generated straight from the transaction: 20-19, 39-11, 40-11, IABS, 61-0, 36-11.</li>
-    <li><strong>Compliance &mdash; TC Check</strong> &mdash; checked for completeness, cross-document consistency, and version-to-version comparison &mdash; before it moves forward.</li>
-    <li><strong>Review before it goes out</strong> &mdash; every draft opens on a review page that lists what&rsquo;s still blank. Emailing it to the listing agent stays locked until the required fields are filled.</li>
-    <li><strong>Communication</strong> &mdash; SMS confirmations, email notifications, and a listing-agent accept/decline thread, built in from the first text.</li>
-    <li><strong>Transaction workspace</strong> &mdash; once accepted, a stage timeline and task checklist track the deal &mdash; option period, earnest money, title, financing, inspections, amendments, final walkthrough &mdash; alongside accept/decline status and dashboard visibility.</li>
-    <li><strong>Closing</strong> &mdash; within 5 days of closing, a Closing Checklist pulls it together in one screen: documents complete, signature status, open tasks, and every key date.</li>
-  </ol>
+  <!-- DORMANT 2026-12-10 (Phanel): the "Every offer your agents text in"
+       and "From offer to closing" sections are Text an offer; they're kept
+       verbatim in _BROKERS_SMS_SECTIONS. The archive keeps its non-SMS path. -->
+  <h2>Executed contracts, archived for 5 years.</h2>
+  <p>TREC asks you to keep transaction records for 4 years from closing (22 TAC &sect;535.2). Forward executed contracts to tc@check.txtanoffer.com from your brokerage email, or drop them into your archive &mdash; each one is checked and kept 5 years. Search by address from your brokerage dashboard, open any PDF, or download the whole archive as a ZIP &mdash; anytime, even if you cancel. <a href="/archive" style="color:var(--accent-dark);text-decoration:underline;">How the contract archive works &rarr;</a> &middot; <a href="/broker/login" style="color:var(--accent-dark);text-decoration:underline;">Brokerage sign-in &rarr;</a></p>
 
   <h2>Who's behind this</h2>
   <p>Built by Phanel Jean-Baptiste, for Texas TCs and brokers. Phanel is a software builder, not a licensed agent. TxtAnOffer is not affiliated with or endorsed by TREC. Questions go straight to me at <a href="mailto:support@txtanoffer.com" style="color:var(--accent-dark);text-decoration:underline;">support@txtanoffer.com</a>. <a href="/about" style="color:var(--accent-dark);text-decoration:underline;">The full story &rarr;</a></p>
@@ -11653,6 +11910,14 @@ def brokers():
 </div>
 </body>
 </html>"""
+    # Founding Broker CTA (2026-12-10): a checkout only when the founding
+    # Stripe Price really is $99/mo (_stripe_price_matches); otherwise email.
+    if _stripe_price_matches(STRIPE_PRICE_ID_BROKERAGE_FOUNDING, FOUNDING_BROKER_PRICE_USD):
+        founding_cta = ('<form action="/create-checkout-session" method="POST" style="display:inline"><input type="hidden" name="plan" value="brokerage_founding">'
+                        f'<button type="submit" class="btn-outline" style="cursor:pointer;font-family:inherit;background:#fff;">Claim a founding spot &mdash; ${FOUNDING_BROKER_PRICE_USD}/mo</button></form>')
+    else:
+        founding_cta = '<a class="btn-outline" href="mailto:support@txtanoffer.com?subject=Founding%20broker%20pricing">Ask about a founding spot</a>'
+    html = html.replace("__FOUNDING_LINE__", FOUNDING_BROKER_LINE).replace("__FOUNDING_CTA__", founding_cta)
     resp = make_response(html)
     track_page_view(resp, "brokers_page")
     return resp
@@ -11789,14 +12054,8 @@ def contact():
     </div>
   </a>
 
-  <a class="contact-card" href="sms:+18338970333">
-    <div class="contact-icon">&#128241;</div>
-    <div>
-      <div class="contact-label">Text offers (automated)</div>
-      <div class="contact-value">+1 (833) 897-0333</div>
-      <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.2rem;">This line drafts offers from your texts. It isn&rsquo;t read by a person &mdash; for help, use email. Reply HELP for commands.</div>
-    </div>
-  </a>
+  <!-- DORMANT 2026-12-10 (Phanel): the "Text offers (automated)" card for
+       +1 (833) 897-0333 came off with Text an offer; the line still works. -->
 
   <p class="foot">Looking for answers first? Check the <a href="/faq">FAQ</a>.<br><a href="/">&larr; Back to home</a></p>
 </div>
@@ -15979,8 +16238,9 @@ _SITEMAP_PATHS = ["/", "/tc-check", "/brokers", "/pricing", "/trec-changes", "/t
                   "/guides/trec-25-17-lender-required-repair-amendment",
                   "/guides/trec-30-18-condo-checklist", "/guides/trec-9-18-land-checklist",
                   "/guides/colorado-cbs1-checklist",
-                  "/guides/transaction-coordinator-software-texas", "/archive", "/tools/colorado-deadlines",
-                  "/text-an-offer"]
+                  "/guides/transaction-coordinator-software-texas", "/archive", "/tools/colorado-deadlines"]
+# DORMANT 2026-12-10 (Phanel): "/text-an-offer" came out of the sitemap
+# (the page is noindex, reachable only by direct link). Revive: add it back.
 
 
 @app.route("/favicon.ico")
@@ -16177,7 +16437,7 @@ def pwa_manifest():
     manifest = {
         "name": "TxtAnOffer",
         "short_name": "TxtAnOffer",
-        "description": "Catch it before title does. TC Check, text-an-offer drafts, and your Deal Notepad.",
+        "description": "Catch it before title does. TC Check and your Deal Notepad.",  # DORMANT 2026-12-10 (Phanel): "text-an-offer drafts" off
         "start_url": "/notepad",
         "scope": "/",
         "display": "standalone",
