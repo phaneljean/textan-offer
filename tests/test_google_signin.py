@@ -97,7 +97,8 @@ class GoogleSignIn(unittest.TestCase):
             state, nonce = self._start()
             r = self._callback(state, self._good(nonce))
             self.assertEqual(r.status_code, 302)
-            self.assertTrue(r.headers["Location"].endswith("/broker/archive"))
+            # 2026-12-10: sign-in lands on the team dashboard (was the archive).
+            self.assertTrue(r.headers["Location"].endswith(f"/broker/dashboard/{self.b['join_code']}"))
             self.assertEqual(broker_auth.read_session(self._session()), (self.b["id"], TC))
             self.assertEqual(self.c.get("/broker/archive").status_code, 200)
 
