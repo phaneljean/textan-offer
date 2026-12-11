@@ -823,9 +823,16 @@ def _home_trust() -> str:
               ("Brokerage archive", "Your team only",
                ("Sign in with Google or an emailed link" if google_auth.enabled() else "Passwordless sign-in")
                + " for the emails on your account. Each brokerage sees only its own files.")]
-    grid = "".join(f'<div><span class="ptag">{t}</span><b>{h}</b><p>{p}</p></div>' for h, t, p in cards)
+    # 2026-12-10 light sage: each card leads with a mint icon circle, the
+    # form tiles' idiom. Icons are drawings only, keyed by the card's tag word.
+    icons = {"Deleted": '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
+             "Encrypted": '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+             "Private": '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+             "Your team only": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14a6.5 6.5 0 0 1 3 6"/>'}
+    grid = "".join(f'<div><i class="p-ico" aria-hidden="true"><svg viewBox="0 0 24 24">{icons.get(t, "")}</svg></i>'
+                   f'<span class="ptag">{t}</span><b>{h}</b><p>{p}</p></div>' for h, t, p in cards)
     return f"""<section class="trust">
-  <h2>Checked.<br>Then deleted.</h2>
+  <h2>Checked.<br><span class="h2-serif">Then deleted.</span></h2>
   <p class="sub">A file you check is read for the report, then deleted. We keep short issue codes, not the file (bulk checks also keep file names). Two exceptions: a file you choose to send us for a hand check (it stays in our email inbox), and contracts sent to a Brokerage-plan archive, kept 5 years.</p>
   <div class="protect">{grid}</div>
   <div class="facts facts4">
@@ -1332,6 +1339,66 @@ def index():
     .tiles-3{grid-template-columns:1fr}
     .capture-input{width:100%}
   }
+  /* ---------- lower page, light sage (2026-12-10, Phanel: the whole
+     page in the hero's system). White page with rounded sage panels
+     (retention, pricing, final ask), two-tone headings (second line
+     Fraunces 300), 16px soft cards, mint icon circles and check bullets,
+     FAQ as native <details> rows, a light footer. Copy unchanged. ---------- */
+  h2 .h2-serif{font-family:Fraunces,Georgia,"Times New Roman",serif;font-weight:300;letter-spacing:-.02em}
+  .panel-sec{background:var(--sage);margin:96px 12px 0;border-radius:24px;padding:88px 22px 96px}
+  .landbreak{margin:96px 12px 0;border-radius:24px}
+  .landbreak img{height:460px}
+  .landbreak .lb-copy{padding:0 max(40px,calc((100% - 1080px)/2))}
+  .landbreak .sub{margin-left:0}
+  .landbreak .ctas{justify-content:flex-start}
+  .brokers{padding-bottom:0}
+  .num{color:var(--green)}
+  .brokers-photo{border-radius:24px;box-shadow:none}
+  .ret-box{border:0;border-radius:16px;padding:30px 32px;box-shadow:0 1px 2px rgba(17,17,17,.05)}
+  .ret-toggle{background:var(--sage)}
+  .ret-box .fine{color:#56635f}
+  .trust{background:#fff;padding-bottom:0}
+  .protect div{background:var(--sage);border:0;border-radius:16px;padding:28px 26px 30px}
+  .p-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#C4E9D7;margin-bottom:18px}
+  .p-ico svg{width:24px;height:24px;fill:none;stroke:#0D4028;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .protect .ptag{display:block;text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;color:var(--green);margin-bottom:4px}
+  .protect b{font-size:21px;font-weight:650}
+  .facts span{font-weight:500;color:var(--body)}
+  .facts i{background:#C4E9D7;color:#0D4028}
+  .tiles-3{gap:16px;margin-top:48px}
+  .tile.price{background:#fff;border-radius:16px;padding:34px 30px 36px;align-items:flex-start;justify-content:flex-start;text-align:left;min-height:0}
+  .tile.price .tag{background:none;color:var(--ink);font-size:15px;font-weight:650;letter-spacing:.04em;padding:0;margin-bottom:14px}
+  .tile.price .big{font-size:22px;font-weight:700;letter-spacing:-.01em;line-height:1.2;background:#C4E9D7;color:#0D4028;padding:7px 16px;border-radius:9999px}
+  .tile.price .big small{font-size:15px;color:#0D4028;font-weight:600}
+  .pt-list{list-style:none;margin-top:22px;display:flex;flex-direction:column;gap:12px}
+  .pt-list li{display:flex;gap:10px;align-items:flex-start;font-size:16.5px;line-height:1.45;color:var(--body)}
+  .pt-list svg{flex:none;width:22px;height:22px;fill:#C4E9D7;stroke:#0D4028;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .pt-list svg circle{stroke:none}
+  .tile.price.solid{background:var(--green)}
+  .tile.price.solid .tag,.tile.price.solid .pt-list li{color:#fff}
+  .faq-list{margin-top:40px}
+  .faq-item{border-top:1px solid var(--line);padding:0}
+  .faq-item:last-child{border-bottom:1px solid var(--line)}
+  .faq-item summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 4px}
+  .faq-item summary::-webkit-details-marker{display:none}
+  .faq-item summary::after{content:"+";flex:none;width:32px;height:32px;border-radius:50%;background:var(--sage);color:var(--green);font:400 22px/32px Inter,sans-serif;text-align:center}
+  .faq-item[open] summary::after{content:"\\2013"}
+  .faq-item summary:focus-visible{outline:3px solid var(--green);outline-offset:2px;border-radius:8px}
+  .faq-item h3{font-size:19px;font-weight:650;margin:0}
+  .faq-item p{padding:0 48px 24px 4px;font-size:17px}
+  footer{background:var(--sage);border-top:0;margin:12px;border-radius:24px}
+  footer a:hover{color:var(--green)}
+  @media (max-width:734px){
+    .panel-sec{margin:64px 8px 0;border-radius:20px;padding:64px 18px 72px}
+    .landbreak{margin:64px 8px 0;border-radius:20px}
+    .landbreak img{height:420px}
+    .landbreak .lb-copy{padding:0 22px}
+    .ret-box{padding:22px 18px}
+    .tile.price{padding:28px 22px 30px}
+    .faq-item h3{font-size:17.5px}
+    .faq-item p{padding-right:4px;font-size:16px}
+    footer{margin:8px;border-radius:20px}
+  }
   </style>
 </head>
 <body>
@@ -1604,7 +1671,7 @@ __SITE_NAV__
   <img src="/static/home-land.jpg" alt="Cattle in a Texas pasture at sunset" loading="lazy">
   <div class="lb-copy">
     <div class="eyebrow">Land &middot; Farm &amp; Ranch</div>
-    <h2>Land and ranch files<br>get checked too.</h2>
+    <h2>Land and ranch files<br><span class="h2-serif">get checked too.</span></h2>
     <p class="sub">TC Check covers the TREC Farm &amp; Ranch contract (25&#8209;17) and the Unimproved Property contract (9&#8209;18), not just the house forms.</p>
     <div class="ctas"><a class="link" href="/tc-check" data-evt="home_check_link">Check a contract free</a></div>
   </div>
@@ -1617,7 +1684,7 @@ __SITE_NAV__
   <div class="brokers-grid">
     <div>
       <div class="num">20</div>
-      <h2>Closed files.<br>Checked free.</h2>
+      <h2>Closed files.<br><span class="h2-serif">Checked free.</span></h2>
       <p class="sub">Managing broker? Zip up to 20 of your agents&rsquo; closed contracts and get one free report by email.</p>
       <div class="ctas">
         <a class="btn solid" href="/tc-check/bulk" data-evt="hero_broker_cta">Check 20 files free</a>
@@ -1633,9 +1700,9 @@ __SITE_NAV__
      date, see the keep-until date, the time left, and where today sits on
      the 4-year line. Static defaults below match the pre-filled example
      (closed Fri, Mar 10, 2023) as closely as a no-JS page can state them. -->
-<section class="retention" data-state="tx">
+<section class="retention panel-sec" data-state="tx">
   <div class="eyebrow">For brokers: 22 TAC &sect;535.2</div>
-  <h2>The 4-year rule.<br>Try it on a closing.</h2>
+  <h2>The 4-year rule.<br><span class="h2-serif">Try it on a closing.</span></h2>
   <p class="sub">Texas brokers keep every transaction file at least 4 years from closing or termination. Pick a date and see when that file is actually free to go.</p>
   <div class="ret-box">
     <div class="ret-controls">
@@ -1660,24 +1727,24 @@ __SITE_NAV__
 __HOME_TRUST__
 
 <!-- 4b. PRICING: the three plans from /pricing, one line each (2026-11-03). -->
-<section class="pricing-strip">
+<section class="pricing-strip panel-sec">
   <div class="eyebrow">Pricing</div>
-  <h2>Free to check.<br>Simple to scale.</h2>
+  <h2>Free to check.<br><span class="h2-serif">Simple to scale.</span></h2>
   <div class="tiles tiles-3">
     <div class="tile price">
       <span class="tag g">TC CHECK</span>
       <div class="big">Free</div>
-      <p>3 full reports with no signup, then just your email. Deadline sheet + calendar file included with every report. Your file isn&rsquo;t kept.</p>
+      <ul class="pt-list"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>3 full reports with no signup, then just your email.</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Deadline sheet + calendar file included with every report.</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Your file isn&rsquo;t kept.</li></ul>
     </div>
     <div class="tile price">
       <span class="tag g">AGENT</span>
       <div class="big">$40<small>/mo</small></div>
-      <p>Deadline tracking on every deal, plus the deal notepad.</p>
+      <ul class="pt-list"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Deadline tracking on every deal, plus the deal notepad.</li></ul>
     </div>
-    <div class="tile price">
+    <div class="tile price solid">
       <span class="tag g">BROKERAGE</span>
       <div class="big">$349<small>/mo</small></div>
-      <p>Every agent on your roster, covered. Start with a free 20&#8209;file audit.</p>
+      <ul class="pt-list"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Every agent on your roster, covered.</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>Start with a free 20&#8209;file audit.</li></ul>
     </div>
   </div>
   <div class="ctas"><a class="link" href="/pricing">See full pricing</a></div>
@@ -1688,19 +1755,19 @@ __HOME_TRUST__
 <section class="faq">
   <h2>Questions.</h2>
   <div class="faq-list">
-    <div class="faq-item"><h3>Is TC Check really free?</h3><p>Yes. Your first 3 full reports need nothing at all. After that, add your email to keep getting full reports, still free. No card, no trial.</p></div>
-    <div class="faq-item"><h3>Do you keep my client&rsquo;s file?</h3><p>No. A file you check is read for the report, then deleted. We keep short issue codes, not the file.</p></div>
-    <div class="faq-item"><h3>Does AI read my contract?</h3><p>No. TC Check runs fixed checks on the published TREC and Colorado forms &mdash; blanks, math, dates and mismatches. No AI reads your contract.</p></div>
-    <div class="faq-item"><h3>Is this legal advice?</h3><p>No. TC Check flags issues to review before a file goes to title. It is general information, not legal advice, and TxtAnOffer is not affiliated with TREC.</p></div>
-    <div class="faq-item"><h3>Which contracts does TC Check read?</h3><p>Texas TREC 20&#8209;19 Resale, 30&#8209;18 Condo, 9&#8209;18 Land and 25&#8209;17 Farm and Ranch contracts, plus the 40&#8209;11, 41&#8209;3 and 39&#8209;11 addenda, and Colorado CBS1 Residential and CBS4 Land contracts.</p></div>
+    <details class="faq-item"><summary><h3>Is TC Check really free?</h3></summary><p>Yes. Your first 3 full reports need nothing at all. After that, add your email to keep getting full reports, still free. No card, no trial.</p></details>
+    <details class="faq-item"><summary><h3>Do you keep my client&rsquo;s file?</h3></summary><p>No. A file you check is read for the report, then deleted. We keep short issue codes, not the file.</p></details>
+    <details class="faq-item"><summary><h3>Does AI read my contract?</h3></summary><p>No. TC Check runs fixed checks on the published TREC and Colorado forms &mdash; blanks, math, dates and mismatches. No AI reads your contract.</p></details>
+    <details class="faq-item"><summary><h3>Is this legal advice?</h3></summary><p>No. TC Check flags issues to review before a file goes to title. It is general information, not legal advice, and TxtAnOffer is not affiliated with TREC.</p></details>
+    <details class="faq-item"><summary><h3>Which contracts does TC Check read?</h3></summary><p>Texas TREC 20&#8209;19 Resale, 30&#8209;18 Condo, 9&#8209;18 Land and 25&#8209;17 Farm and Ranch contracts, plus the 40&#8209;11, 41&#8209;3 and 39&#8209;11 addenda, and Colorado CBS1 Residential and CBS4 Land contracts.</p></details>
   </div>
 </section>
 
 <!-- 7. FINAL CTA: the closing ask, moved out of the FAQ section
      (2026-11-12 restructure) so it stands as the last word. -->
-<section class="final-sec">
+<section class="final-sec panel-sec">
   <div class="final-cta">
-    <h2>Drop in one filled contract.<br>See what title would catch.</h2>
+    <h2>Drop in one filled contract.<br><span class="h2-serif">See what title would catch.</span></h2>
     <div class="ctas">
       <a class="btn solid" href="/tc-check" data-evt="home_final_cta">Check a file free</a>
       <a class="btn ghost" href="/tc-check?demo=1" data-evt="home_final_sample">See the sample run</a>
