@@ -50,22 +50,21 @@ class HomepageMention(unittest.TestCase):
     def setUpClass(cls):
         cls.html = _get("/")
 
-    def test_mention_keeps_h2_photo_and_signature(self):
-        self.assertIn("Built by someone who read<br>the fine print for "
-                      "a living.", self.html)
+    # Compact strip since 2026-12-10 (Phanel: "make it small compact"):
+    # photo, one honest paragraph (former / Canada / insurance named),
+    # signature and a link to /about.
+    def test_mention_keeps_photo_and_signature(self):
         self.assertIn("/static/founder.jpg", self.html)
-        self.assertIn("From the founder", self.html)
+        self.assertIn("Built by a former claims reviewer.", self.html)
+        self.assertIn("Phanel Jean-Baptiste, founder", self.html)
 
     def test_mention_paragraph_present(self):
-        self.assertIn("Before TxtAnOffer, I reviewed group benefits "
-                      "claims at Sun Life Canada, checking files against "
-                      "policy wording line by line", self.html)
-        self.assertIn("So I built the check I wished every file had "
-                      "before it reached my desk.", self.html)
+        self.assertIn("checking files against contract wording line by "
+                      "line at Sun Life Canada", self.html)
 
     def test_mention_links_to_about(self):
-        self.assertIn('<a class="link" href="/about">Read the founder '
-                      'story</a>', self.html)
+        self.assertIn('<a class="link" href="/about">More about me',
+                      self.html)
 
     def test_full_story_no_longer_on_homepage(self):
         for sentence in FULL_ONLY:
