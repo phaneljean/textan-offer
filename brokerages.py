@@ -54,6 +54,9 @@ def init_brokerages_table():
         # brokerage" survives regardless of events-table retention and
         # doesn't need a JSON-metadata join to answer later.
         "ALTER TABLE brokerages ADD COLUMN source TEXT",
+        # "founding" when bought at the Founding Broker price (2026-12-10),
+        # so the dashboard can say which plan this is without a Stripe call.
+        "ALTER TABLE brokerages ADD COLUMN plan_offer TEXT DEFAULT ''",
     ):
         try:
             cursor.execute(ddl)
@@ -67,7 +70,8 @@ def _generate_join_code(length: int = 8) -> str:
     return "".join(secrets.choice(_CODE_ALPHABET) for _ in range(length))
 
 
-def create_brokerage(name: str, tc_email: str = "", tc_phone: str = "", source: str = "") -> dict:
+def create_brokerage(name: str, tc_email: str = "", tc_phone: str = "", source: str = "",
+                     plan_offer: str = "") -> dict:
     """Provision a new brokerage account with a fresh join code. Called by
     hand from /admin/brokerages after a broker signs, or self-provisioned
     from the Stripe webhook on a self-serve Brokerage checkout.
@@ -87,13 +91,14 @@ def create_brokerage(name: str, tc_email: str = "", tc_phone: str = "", source: 
         code = _generate_join_code()
         try:
             cursor.execute(
-                "INSERT INTO brokerages (name, tc_email, tc_phone, source, join_code, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (name, tc_email, tc_phone, source, code, now),
+                "INSERT INTO brokerages (name, tc_email, tc_phone, source, join_code, created_at, plan_offer) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (name, tc_email, tc_phone, source, code, now, plan_offer or ""),
             )
             conn.commit()
             brokerage_id = cursor.lastrowid
             conn.close()
-            return {"id": brokerage_id, "name": name, "tc_email": tc_email, "tc_phone": tc_phone, "source": source, "join_code": code, "created_at": now}
+            return {"id": brokerage_id, "name": name, "tc_email": tc_email, "tc_phone": tc_phone, "source": source,
+                    "join_code": code, "created_at": now, "plan_offer": plan_offer or ""}
         except sqlite3.IntegrityError:
             continue  # extremely unlikely code collision -- retry with a new one
     conn.close()

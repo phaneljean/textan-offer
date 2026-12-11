@@ -6148,6 +6148,9 @@ def tc_check_bulk_page():
     synchronously) and why it's a plain form POST rather than the AJAX/
     drag-drop widget on /tc-check (no perceived-progress trick makes sense
     when the real wait is minutes, not seconds)."""
+    # ?code= prefills the join code -- the brokerage dashboard's invite
+    # links here with it (2026-12-10). Display only; the POST re-checks it.
+    code_prefill = escape(re.sub(r"[^A-Za-z0-9]", "", request.args.get("code", ""))[:12].upper())
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6171,7 +6174,7 @@ def tc_check_bulk_page():
 <label for="file">Zip file of PDFs</label>
 <input type="file" id="file" name="file" accept=".zip" required>
 <label for="join_code">Brokerage join code (optional)</label>
-<input type="text" id="join_code" name="join_code" placeholder="Leave blank for the free sample">
+<input type="text" id="join_code" name="join_code" value="{code_prefill}" placeholder="Leave blank for the free sample">
 <p class="hint">Each check runs alone (no addendum cross-check inside a batch) &mdash; for the full field-by-field addendum comparison on one file at a time, use <a href="/tc-check">the single-file checker</a>.</p>
 <button type="submit" class="submit-btn">Check my files</button>
 </form>
@@ -7295,7 +7298,8 @@ def stripe_webhook():
                 # customer_phone is whoever paid for the Brokerage plan -- the
                 # managing broker or their TC, in the self-serve case -- so it
                 # doubles as the SMS alert number with no extra signup step.
-                brokerage = create_brokerage(brokerage_name, customer_email or "", customer_phone or "", checkout_source)
+                brokerage = create_brokerage(brokerage_name, customer_email or "", customer_phone or "", checkout_source,
+                                             plan_offer=checkout_offer)
                 if customer_phone:
                     link_user_to_brokerage(customer_phone, brokerage["id"])
                 if customer_email:
@@ -7907,169 +7911,282 @@ a{{color:#0b5d52;}}
 
 @app.route("/broker/dashboard/<join_code>")
 def broker_dashboard(join_code):
-    """The roster view a managing broker is paying for: every agent linked
-    to their brokerage (via SMS prefix or the signup form) and how much
-    they're using TxtAnOffer, plus TC File Check's sitewide compliance
-    numbers as context. join_code IS the access secret here -- there's no
-    separate broker login yet, same pattern as /thread/<filename>."""
+    """The team dashboard a managing broker is paying for (light sage
+    redesign 2026-12-10). Two levels of access, unchanged from before:
+
+    - join_code alone (the link in the welcome email) is the access secret
+      for what this page always showed: roster-level counts, the invite
+      details and the SMS drafts archive. Same pattern as /thread/<filename>.
+    - A signed-in brokerage session (/broker/login) for THIS brokerage adds
+      the file-level views: which archived files still have must-fix
+      findings, per-agent activity and the executed-contract archive.
+      Those used to live only behind sign-in on /broker/archive, and they
+      still do -- the code alone never shows a file, address or sender
+      from archive_files."""
     brokerage = get_brokerage_by_code(join_code)
     if not brokerage:
         abort(404)
+    b = brokerage
+    code = b["join_code"]
+    cur = _current_broker()
+    signed = bool(cur and cur[0]["id"] == b["id"])
+    email = cur[1] if signed else ""
 
-    agents = list_brokerage_agents(brokerage["id"])
-    roster_emails = get_emails_for_phones([a["phone"] for a in agents])
-    roster_scoped = bool(roster_emails)
-    tc_summary = get_tc_check_summary(days=30, sender_emails=roster_emails) if roster_scoped else get_tc_check_summary(days=30)
+    # Plan label: the brokerages row records a founding checkout; older
+    # rows fall back to the payer's users row (plan_offer, 2026-12-10).
+    offer = b.get("plan_offer") or ""
+    if not offer and b.get("tc_phone"):
+        offer = (get_user(b["tc_phone"]) or {}).get("plan_offer") or ""
+    plan_label = "Founding Broker plan" if offer == "founding" else "Brokerage plan"
 
-    agent_rows = "".join(
-        f"<tr><td style='padding:8px;'>{a['phone']}</td>"
-        f"<td style='padding:8px;'>{a['offer_count']}</td>"
-        f"<td class='nw' style='padding:8px;color:#5a6b7a;'>{(a['last_offer_at'] or 'never')[:10] if a['last_offer_at'] else 'never'}</td></tr>"
-        for a in agents
-    ) or "<tr><td colspan='3' style='padding:8px;color:#666;'>No agents linked yet. Agents join by texting "
-    if not agents:
-        agent_rows += f"<code>{brokerage['join_code']} [offer]</code> as their first message, or entering the code at signup.</td></tr>"
-
-    total_offers = sum(a["offer_count"] for a in agents)
-    tc_scope_note = (
-        "Scoped to files checked by agents on your roster."
-        if roster_scoped else
-        "Not yet scoped to your roster specifically &mdash; no agent on your roster has an "
-        "email on file yet, so this is every file checked on TxtAnOffer, shown as context "
-        "for what the tool catches."
-    )
-    issue_rows = "".join(
-        f"<tr><td style='padding:8px;'>{i['label']}</td><td style='padding:8px;'>{i['count']}</td>"
-        f"<td style='padding:8px;'>{i['pct_of_recognized']}%</td></tr>"
-        for i in tc_summary["issue_frequency"][:8]
-    ) or "<tr><td colspan='3' style='padding:8px;color:#666;'>No data yet.</td></tr>"
-
+    month = datetime.utcnow().strftime("%Y-%m")
+    agents = list_brokerage_agents(b["id"])
     archive_q = (request.args.get("q") or "").strip()[:100]
-    records = list_brokerage_records(brokerage["id"], archive_q)
 
-    def _record_row(r):
-        on_disk = os.path.isfile(os.path.join(OUTPUT_DIR, r["filename"]))
-        if on_disk:
-            expires, sig = sign_pdf_view_params(r["filename"])
-            link = f"<a href='/offers/{escape(r['filename'])}?expires={expires}&sig={sig}' target='_blank' rel='noopener'>PDF</a>"
-        else:
-            link = "<span style='color:#5f707f;'>expired</span>"
-        kind = "Offer (20-19)" if r["kind"] == "offer" else "Amendment (39-11)"
-        return (f"<tr><td class='nw' style='padding:8px;'>{(r['created_at'] or '')[:10]}</td>"
-                f"<td style='padding:8px;'>{escape(r['address'] or '')}</td>"
-                f"<td style='padding:8px;'>{kind}</td>"
-                f"<td class='nw' style='padding:8px;'>{escape(r['phone'] or '')}</td>"
-                f"<td style='padding:8px;'>{link}</td></tr>")
-
-    record_rows = "".join(_record_row(r) for r in records) or (
-        f"<tr><td colspan='5' style='padding:8px;color:#666;'>No records match &ldquo;{escape(archive_q)}&rdquo;.</td></tr>"
-        if archive_q else
-        "<tr><td colspan='5' style='padding:8px;color:#666;'>No offers drafted by your roster yet.</td></tr>"
+    # ---- invite block (both views) ----
+    base = request.host_url.rstrip("/")
+    invite_text = (
+        f"We use TxtAnOffer to catch contract mistakes before title does. "
+        f"Before a TREC or Colorado contract goes to title, check it free at {base}/tc-check (no login). "
+        f"For an executed contract, forward the PDF to tc@check.txtanoffer.com and the report comes back by email. "
+        f"Checking a batch of closed files? Use {base}/tc-check/bulk with our join code {code} (up to 200 per batch)."
     )
+    invite = f"""<section class="card invite" aria-labelledby="inv-h">
+  <h2 id="inv-h">Invite <span class="h-serif">your agents.</span></h2>
+  <p>Paste this into your team chat or next email to the roster.</p>
+  <textarea id="inviteText" readonly rows="4" aria-label="Invite text for your agents">{escape(invite_text)}</textarea>
+  <div class="inv-acts"><button type="button" class="btn" data-copy-target="inviteText" data-evt="broker_copy_invite">Copy invite</button>
+  <span class="copied" role="status" aria-live="polite"></span></div>
+  <ul class="ways">
+    <li><b>Check one file</b><a href="/tc-check">txtanoffer.com/tc-check</a><span>Free, no login. The report shows on screen.</span></li>
+    <li><b>Forward it</b><a href="mailto:tc@check.txtanoffer.com">tc@check.txtanoffer.com</a><span>Report comes back by email. Files land in your archive when they come from {"an email on your account" if not signed else escape(", ".join(sorted(archive_store.login_emails_for(b))) or "an email on your account")} or an agent linked to your brokerage.</span></li>
+    <li><b>Bulk check</b><a href="/tc-check/bulk?code={escape(code)}">txtanoffer.com/tc-check/bulk</a><span>Up to 200 closed files per batch with code <code>{escape(code)}</code>.</span></li>
+  </ul>
+</section>"""
 
-    return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><title>{brokerage['name']} — TxtAnOffer</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="/static/favicon.ico?v=2" type="image/x-icon">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>
-  * {{ box-sizing: border-box; }}
-  body{{font-family:'Inter',-apple-system,sans-serif;margin:0;color:#0f1f2f;background:#F5F5F7;-webkit-font-smoothing:antialiased;}}
-  .topbar{{background:#0a3f3a;border-bottom:3px solid #f5c242;padding:14px 20px;}}
-  .topbar-in{{max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;}}
-  .topbar img{{height:24px;width:auto;display:block;}}
-  .topbar-tag{{font-size:0.72rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#0f1f2f;background:#f5c242;border-radius:999px;padding:4px 10px;white-space:nowrap;}}
-  .wrap{{max-width:900px;margin:0 auto;padding:32px 20px 48px;}}
-  h1{{font-size:1.6rem;margin:0 0 4px;letter-spacing:-0.02em;}}
-  .card h2{{color:#0a3f3a;}}
-  a{{color:#0b5d52;font-weight:600;}}
-  code{{background:#eef5f3;color:#0a3f3a;padding:1px 6px;border-radius:5px;font-size:0.85em;}}
-  td.nw{{white-space:nowrap;}}
-  .sub{{color:#5a6b7a;margin-bottom:28px;}}
-  .card{{background:#fff;border:1px solid rgba(15,31,47,0.08);border-radius:14px;padding:22px;margin-bottom:24px;}}
-  .card h2{{font-size:1.05rem;margin:0 0 14px;}}
-  table{{width:100%;border-collapse:collapse;}}
-  th{{text-align:left;padding:8px;border-bottom:2px solid #eee;font-size:0.75rem;color:#5f707f;text-transform:uppercase;letter-spacing:0.04em;}}
-  td{{border-bottom:1px solid #eee;font-size:0.9rem;}}
-  .stat-row{{display:flex;gap:24px;margin-bottom:24px;}}
-  .stat{{background:#fff;border:1px solid rgba(15,31,47,0.08);border-top:4px solid #f5c242;border-radius:14px;padding:18px 22px;flex:1;min-width:0;}}
-  .stat-num{{font-size:1.7rem;font-weight:800;color:#0b5d52;}}
-  .stat-label{{font-size:0.8rem;color:#5f707f;margin-top:2px;}}
-  @media(max-width:600px){{
-    .wrap{{padding:24px 16px 40px;}}
-    .stat-row{{gap:10px;}}
-    .stat{{padding:14px 12px;}}
-    .stat-num{{font-size:1.35rem;}}
-    .stat-label{{font-size:0.72rem;}}
-    td{{font-size:0.78rem;}}
-    th{{font-size:0.64rem;letter-spacing:0.02em;}}
-    th,td{{padding:6px 4px !important;}}
-    .card{{padding:18px 12px;}}
+    stats = []  # (number, label) -- only cards backed by real data
+    attention = roster_html = archive_html = ""
+    if signed:
+        files = archive_store.list_files(b["id"], limit=100000)
+        open_files = archive_store.open_must_fix(files)
+        open_ids = {f["id"] for f in open_files}
+        staff = archive_store.login_emails_for(b)
+
+        if files:
+            stats.append((sum(1 for f in files if f.get("recognized") and f["created_at"][:7] == month), "Files checked this month"))
+            stats.append((len(open_files), "Files with open must-fix items"))
+            stats.append((len(files), "Contracts archived"))
+
+        # ---- roster: agents linked by join code + anyone (not office staff)
+        # whose forwards filed into this archive ----
+        people = {}
+        for a in agents:
+            prof = get_agent_profile(a["phone"]) or {}
+            key = (prof.get("email") or "").strip().lower() or a["phone"]
+            people[key] = {"name": prof.get("name") or a["phone"], "sub": prof.get("email") or "",
+                           "checked": 0, "open": 0, "last": a.get("last_offer_at") or a.get("created_at") or ""}
+        for f in files:
+            who = (f.get("sender") or "").strip().lower()
+            if not who or who in staff:
+                continue
+            p = people.setdefault(who, {"name": f["sender"], "sub": "", "checked": 0, "open": 0, "last": ""})
+            p["checked"] += 1 if f.get("recognized") else 0
+            p["open"] += 1 if f["id"] in open_ids else 0
+            p["last"] = max(p["last"], f["created_at"])
+        if people:
+            stats.append((len(people), "Agents on roster"))
+            rows = "".join(
+                f"<tr><td><strong>{escape(p['name'])}</strong>" + (f"<div class='muted'>{escape(p['sub'])}</div>" if p['sub'] and p['sub'] != p['name'] else "") + "</td>"
+                f"<td data-label='Files checked'>{p['checked']}</td>"
+                f"<td data-label='Last activity' style='white-space:nowrap;'>{escape(p['last'][:10]) if p['last'] else '&mdash;'}</td>"
+                f"<td data-label='Open issues'>" + (f"<span class='tag bad'>{p['open']} open</span>" if p['open'] else "<span class='tag ok'>None</span>") + "</td></tr>"
+                for p in sorted(people.values(), key=lambda p: (p["open"], p["last"]), reverse=True)
+            )
+            roster_body = f"<div class='tablewrap'><table><tr><th>Agent</th><th>Files checked</th><th>Last activity</th><th>Open issues</th></tr>{rows}</table></div>"
+        else:
+            roster_body = (f"<div class='empty'><b>No agents on your roster yet.</b> An agent shows up here after a contract they "
+                           f"forward to <code>tc@check.txtanoffer.com</code> is filed to your archive, or once they&rsquo;re linked "
+                           f"to your brokerage with code <code>{escape(code)}</code>. Send the invite above to start. "
+                           f"Want an agent&rsquo;s forwards filed here? Email <a href='mailto:support@txtanoffer.com'>support@txtanoffer.com</a> "
+                           f"with the address they forward from.</div>")
+        roster_html = f"""<section class="card" id="roster" aria-labelledby="ro-h">
+  <h2 id="ro-h">Your <span class="h-serif">roster.</span></h2>
+  <p class="muted" style="margin-bottom:0.6rem;">Files checked and open issues count archived contracts each agent forwarded. Office emails on your account aren&rsquo;t listed as agents.</p>
+  {roster_body}
+</section>"""
+
+        # ---- needs attention ----
+        def _att(f):
+            from tc_check_email import _display_issues
+            shown = _display_issues(f.get("issues") or [])
+            must = [i for i in shown if i.get("severity") == "blocker"]
+            items = "".join(f"<li>{escape(i.get('message') or '')}</li>" for i in must)
+            where = ", ".join(x for x in (f.get("city") or "", ((f.get("county") or "") + " County") if f.get("county") else "") if x)
+            return (f"<li class='att'><div class='att-main'><strong>{escape(f['address'] or f['original_name'] or 'Contract')}</strong>"
+                    f"<span class='muted'>{escape(f.get('sender') or 'Unknown sender')} &middot; {escape(f['created_at'][:10])}"
+                    + (f" &middot; {escape(where)}" if where else "") + "</span></div>"
+                    f"<span class='tag bad'>{len(must)} must fix</span>"
+                    f"<a class='btn small ghost' href='/broker/archive/file/{f['id']}'>Download PDF</a>"
+                    f"<details><summary>See the findings</summary><ul>{items}</ul></details></li>")
+        if open_files:
+            more = len(open_files) - 20
+            att_body = "<ul class='att-list'>" + "".join(_att(f) for f in open_files[:20]) + "</ul>" + (
+                f"<p class='muted' style='margin-top:0.6rem;'>{more} more in the <a href='/broker/archive'>archive</a>.</p>" if more > 0 else "")
+        elif files:
+            att_body = "<div class='empty'><b>Nothing open.</b> No archived file has a must-fix finding that a newer check of the same address hasn&rsquo;t cleared.</div>"
+        else:
+            att_body = ("<div class='empty'><b>No files yet.</b> Forward an executed contract to <code>tc@check.txtanoffer.com</code> "
+                        "or <a href='/broker/archive'>drop PDFs into your archive</a>. Any file with must-fix findings shows up here first.</div>")
+        attention = f"""<section class="card attn" id="attention" aria-labelledby="at-h">
+  <h2 id="at-h">Needs <span class="h-serif">attention.</span></h2>
+  <p class="muted" style="margin-bottom:0.6rem;">Archived files with must-fix findings, newest first. A file drops off once a newer check of the same address comes back with no must-fix items.</p>
+  {att_body}
+</section>"""
+
+        # ---- executed-contract archive (search kept) ----
+        found = archive_store.list_files(b["id"], archive_q, limit=25)
+        arows = "".join(
+            f"<tr><td data-label='Added' style='white-space:nowrap;'>{escape(f['created_at'][:10])}</td>"
+            f"<td><strong>{escape(f['address'] or '—')}</strong><div class='muted'>{escape(f['original_name'] or '')}</div></td>"
+            f"<td data-label='From'>{escape(f.get('sender') or '')}</td>"
+            f"<td>{_archive_status_tag(f)}</td>"
+            f"<td><a class='btn small ghost' href='/broker/archive/file/{f['id']}'>Download</a></td></tr>"
+            for f in found
+        ) or ("<tr><td colspan='5' class='muted' style='padding:14px 8px;'>"
+              + (f"No files match &ldquo;{escape(archive_q)}&rdquo;." if archive_q else "No contracts archived yet.") + "</td></tr>")
+        archive_html = f"""<section class="card" id="archive" aria-labelledby="ar-h">
+  <h2 id="ar-h">Contract <span class="h-serif">archive.</span></h2>
+  <p class="muted" style="margin-bottom:0.8rem;">Executed contracts kept 5 years, searchable by address. Upload, delete and forwarding settings are on the <a href="/broker/archive">Archive</a> tab.</p>
+  <form method="get" action="#archive" class="search">
+    <input type="search" name="q" value="{escape(archive_q)}" placeholder="Search by address, e.g. 123 Main St" aria-label="Search the archive by address">
+    <button class="btn" type="submit">Search</button>
+    <a class="btn ghost" href="/broker/archive/export.zip">Download all (ZIP)</a>
+  </form>
+  <div class="tablewrap"><table><tr><th>Added</th><th>Property</th><th>From</th><th>Check</th><th></th></tr>{arows}</table></div>
+</section>"""
+    else:
+        # Code-only view: the same roster-level numbers this page always
+        # had, nothing file-level.
+        if agents:
+            stats.append((len(agents), "Agents on roster"))
+        roster_emails = get_emails_for_phones([a["phone"] for a in agents])
+        if roster_emails:
+            tc_month = get_tc_check_summary(sender_emails=roster_emails, since=month + "-01T00:00:00")
+            stats.insert(0, (tc_month["total"], "Files checked this month"))
+        attention = f"""<section class="panel signin" aria-labelledby="si-h">
+  <h2 id="si-h">See which files <span class="h-serif">need attention.</span></h2>
+  <p>Sign in with your brokerage email to see open must-fix findings by agent and property, your roster&rsquo;s activity and the contract archive.</p>
+  <a class="btn" href="/broker/login" data-evt="broker_dash_signin">Sign in</a>
+</section>"""
+
+    # DORMANT 2026-12-10 (Phanel): Text an offer is hidden. The old "Offers
+    # drafted" stat, the roster's offer counts and "join by texting
+    # CODE [offer]" are gone from this page; SMS drafts already on file
+    # still show (and export via archive.zip) so the 5-year records
+    # promise holds. Revive by always rendering drafts_html.
+    drafts_html = ""
+    if list_brokerage_records(b["id"], limit=1):
+        records = list_brokerage_records(b["id"], archive_q)
+
+        def _record_row(r):
+            on_disk = os.path.isfile(os.path.join(OUTPUT_DIR, r["filename"]))
+            if on_disk:
+                expires, sig = sign_pdf_view_params(r["filename"])
+                link = f"<a href='/offers/{escape(r['filename'])}?expires={expires}&sig={sig}' target='_blank' rel='noopener'>PDF</a>"
+            else:
+                link = "<span class='muted'>expired</span>"
+            kind = "Offer (20-19)" if r["kind"] == "offer" else "Amendment (39-11)"
+            return (f"<tr><td data-label='Date' style='white-space:nowrap;'>{(r['created_at'] or '')[:10]}</td>"
+                    f"<td>{escape(r['address'] or '')}</td>"
+                    f"<td data-label='Document'>{kind}</td>"
+                    f"<td data-label='Agent' style='white-space:nowrap;'>{escape(r['phone'] or '')}</td>"
+                    f"<td>{link}</td></tr>")
+        record_rows = "".join(_record_row(r) for r in records) or (
+            f"<tr><td colspan='5' class='muted'>No drafts match &ldquo;{escape(archive_q)}&rdquo;.</td></tr>")
+        search = "" if signed else f"""<form method="get" action="#drafts" class="search">
+    <input type="search" name="q" value="{escape(archive_q)}" placeholder="Search by address, e.g. 123 Main St" aria-label="Search drafts by address">
+    <button class="btn" type="submit">Search</button></form>"""
+        drafts_html = f"""<section class="card" id="drafts" aria-labelledby="dr-h">
+  <h2 id="dr-h">Earlier offer <span class="h-serif">drafts.</span></h2>
+  <p class="muted" style="margin-bottom:0.8rem;">Offers and amendments drafted in TxtAnOffer by agents on your roster, kept 5 years to help with TREC&rsquo;s 4-year record-keeping rule (22 TAC &sect;535.2). These are drafts, not the executed contracts. <a href="/broker/dashboard/{escape(code)}/archive.zip">Download drafts (ZIP)</a></p>
+  {search}
+  <div class="tablewrap"><table><tr><th>Date</th><th>Address</th><th>Document</th><th>Agent</th><th>File</th></tr>{record_rows}</table></div>
+</section>"""
+
+    stat_html = ("<div class='stats'>" + "".join(
+        f"<div class='stat'><div class='stat-num'>{n}</div><div class='stat-label'>{escape(l)}</div></div>" for n, l in stats
+    ) + "</div>") if stats else ""
+
+    who = (escape(email) + ' <a href="/broker/logout">Sign out</a>') if signed else '<a href="/broker/login">Sign in</a>'
+    body = f"""<style>
+  .hero{{display:flex;justify-content:space-between;align-items:flex-end;gap:1.5rem;flex-wrap:wrap;}}
+  .hero h1{{margin:0.6rem 0 0.3rem;}}
+  .hero .sub{{margin:0;}}
+  .codebox{{background:#fff;border-radius:16px;padding:0.8rem 1rem;display:flex;align-items:center;gap:0.8rem;}}
+  .codebox .lbl{{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--mute);font-weight:650;}}
+  .codebox b{{display:block;font-size:1.25rem;letter-spacing:0.08em;color:var(--ink);font-variant-numeric:tabular-nums;}}
+  .stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:1.25rem;}}
+  .stat{{background:var(--sage);border-radius:18px;padding:1rem 1.1rem;}}
+  .stat-num{{font-size:1.9rem;font-weight:750;color:var(--ink);line-height:1.1;font-variant-numeric:tabular-nums;}}
+  .stat-label{{font-size:0.82rem;color:var(--body);margin-top:4px;}}
+  .invite textarea{{width:100%;margin:0.7rem 0 0.6rem;padding:0.8rem 0.9rem;border:1px solid #cdd8cf;border-radius:12px;font:inherit;font-size:0.88rem;color:var(--ink);background:var(--sage);resize:vertical;}}
+  .inv-acts{{display:flex;align-items:center;gap:12px;}}
+  .copied{{font-size:0.85rem;color:var(--mint-ink);font-weight:600;}}
+  .ways{{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:1rem;}}
+  .ways li{{border:1px solid var(--line);border-radius:14px;padding:0.8rem 0.9rem;font-size:0.85rem;}}
+  .ways b{{display:block;color:var(--ink);margin-bottom:2px;}}
+  .ways a{{display:block;font-weight:600;word-break:break-all;margin-bottom:4px;}}
+  .ways span{{color:var(--body);}}
+  .att-list{{list-style:none;}}
+  .att{{display:grid;grid-template-columns:1fr auto auto;gap:6px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);}}
+  .att:last-child{{border-bottom:0;}}
+  .att-main strong{{display:block;color:var(--ink);}}
+  .att details{{grid-column:1/-1;font-size:0.86rem;}}
+  .att summary{{cursor:pointer;color:var(--green-deep);font-weight:600;}}
+  .att details ul{{margin:6px 0 0 1.1rem;}}
+  .search{{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.8rem;}}
+  .search input{{flex:1;min-width:200px;}}
+  .signin h2{{font-size:1.15rem;margin-bottom:0.4rem;}}
+  .signin p{{margin-bottom:0.9rem;font-size:0.92rem;}}
+  @media(max-width:720px){{
+    .ways{{grid-template-columns:1fr;}}
+    .stats{{grid-template-columns:1fr 1fr;}}
+    .stat-num{{font-size:1.5rem;}}
+    .att{{grid-template-columns:1fr auto;}}
+    .att .btn{{grid-row:2;grid-column:1/-1;justify-self:start;}}
+    .codebox{{width:100%;justify-content:space-between;}}
   }}
 </style>
-</head><body>
-<header class="topbar"><div class="topbar-in">
-  <a href="/"><img src="/static/logo-wordmark-white.png?v=1" alt="TxtAnOffer"></a>
-  <span class="topbar-tag">Broker</span>
-</div></header>
-<div class="wrap">
-<h1>{brokerage['name']}</h1>
-<p class="sub">Roster &amp; compliance dashboard &middot; join code <code>{brokerage['join_code']}</code></p>
-
-<div class="stat-row">
-  <div class="stat"><div class="stat-num">{len(agents)}</div><div class="stat-label">Agents linked</div></div>
-  <div class="stat"><div class="stat-num">{total_offers}</div><div class="stat-label">Offers drafted</div></div>
-  <div class="stat"><div class="stat-num">{tc_summary['completion_rate']}%</div><div class="stat-label">{"Your roster's" if roster_scoped else "Sitewide"} file-complete rate (last 30d)</div></div>
-</div>
-
-<div class="card">
-  <h2>Your roster</h2>
-  <table>
-    <tr><th>Phone</th><th>Offers drafted</th><th>Last offer</th></tr>
-    {agent_rows}
-  </table>
-</div>
-
-<div class="card">
-  <h2>What TC File Check catches most {"for your roster" if roster_scoped else "(sitewide)"} (last 30 days)</h2>
-  <p style="color:#5a6b7a;font-size:0.85rem;margin-top:-6px;margin-bottom:14px;">
-    {tc_scope_note}
-  </p>
-  <table>
-    <tr><th>Issue</th><th>Count</th><th>% of recognized files</th></tr>
-    {issue_rows}
-  </table>
-</div>
-
-<div class="card" style="background:#0a3f3a;color:#fff;">
-  <h2 style="color:#fff;">Contract archive</h2>
-  <p style="color:#c9dcd8;font-size:0.9rem;margin:6px 0 12px;">Forward or drop your agents&rsquo; executed contracts: each one is checked and kept 5 years, searchable by address.</p>
-  <a href="/broker/login" style="display:inline-block;background:#f5c242;color:#0f1f2f;padding:9px 16px;border-radius:999px;font-weight:700;text-decoration:none;">Sign in to the archive &rarr;</a>
-</div>
-
-<div class="card" id="archive">
-  <h2>Records archive</h2>
-  <p style="color:#5a6b7a;font-size:0.85rem;margin-top:-6px;margin-bottom:14px;">
-    Every offer and amendment your agents draft in TxtAnOffer is kept for 5 years while they're on your roster &mdash;
-    to help with TREC's 4-year record-keeping rule (22 TAC &sect;535.2). These are the drafts generated here,
-    not the final executed contracts, so keep your own copy of what was signed.
-  </p>
-  <form method="get" action="#archive" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
-    <input type="text" name="q" value="{escape(archive_q)}" placeholder="Search by address, e.g. 123 Main St" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid #ddd;border-radius:9px;font:inherit;">
-    <button type="submit" style="padding:9px 16px;border:0;border-radius:9px;background:#0b5d52;color:#fff;font:inherit;font-weight:600;cursor:pointer;">Search</button>
-    <a href="/broker/dashboard/{brokerage['join_code']}/archive.zip" style="padding:9px 16px;border:1.5px solid #0b5d52;border-radius:9px;color:#0b5d52;font-weight:600;text-decoration:none;">Download all (ZIP)</a>
-  </form>
-  <div style="overflow-x:auto;">
-  <table>
-    <tr><th>Date</th><th>Address</th><th>Document</th><th>Agent</th><th>File</th></tr>
-    {record_rows}
-  </table>
+<section class="panel hero">
+  <div>
+    <span class="pill">{plan_label}</span>
+    <h1>{escape(b['name'])}<br><span class="h-serif">team dashboard.</span></h1>
+    <p class="sub">TC Check for your whole roster, with a 5-year contract archive.</p>
   </div>
-</div>
-
-</div>
-</body></html>"""
+  <div class="codebox"><div><span class="lbl">Join code</span><b id="joinCode">{escape(code)}</b></div>
+    <button type="button" class="btn small ghost" data-copy-target="joinCode" data-evt="broker_copy_code" aria-label="Copy join code">Copy</button></div>
+</section>
+{stat_html}
+{attention}
+{invite}
+{roster_html}
+{archive_html}
+{drafts_html}
+<script>
+document.querySelectorAll('[data-copy-target]').forEach(function(btn){{
+  btn.addEventListener('click', function(){{
+    var el = document.getElementById(btn.getAttribute('data-copy-target'));
+    var text = el.value !== undefined ? el.value : el.textContent;
+    var status = btn.parentNode.querySelector('.copied');
+    function done(){{ var old = btn.textContent; btn.textContent = 'Copied'; if (status) status.textContent = 'Copied to clipboard';
+      setTimeout(function(){{ btn.textContent = old; if (status) status.textContent = ''; }}, 1800); }}
+    if (navigator.clipboard && window.isSecureContext) {{ navigator.clipboard.writeText(text).then(done, function(){{}}); }}
+    else if (el.select) {{ el.select(); try {{ document.execCommand('copy'); done(); }} catch (e) {{}} }}
+  }});
+}});
+</script>"""
+    return _broker_shell(f"{b['name']} dashboard", body, who,
+                         join_code=code if signed else "", active="dashboard")
 
 
 @app.route("/broker/dashboard/<join_code>/archive.zip")
@@ -11163,61 +11280,92 @@ def admin_crm():
 # See archive.py (storage) and broker_auth.py (sign-in links + session).
 
 _BROKER_PAGE_CSS = """
-  :root{--bg:#F5F5F7;--text:#0f1f2f;--muted:#5a6b7a;--dim:#5f707f;--green:#0b5d52;--green-dark:#0a3f3a;--tint:#E7F3F1;--yellow:#f5c242;--border:rgba(15,31,47,0.08);}
+  /* 2026-12-10 light sage: same tokens as the homepage, /tc-check and
+     /pricing (sage panels, Fraunces 300 second lines, mint pills). The
+     --gray/--line/--mute/--ink names are what _SITE_CHROME_CSS reads. */
+  :root{--green:#476B5A;--green-deep:#3F5F50;--sage:#F1F5F1;--gray:#F1F5F1;--ink:#111;--body:#404040;
+        --mute:#596159;--line:#e1e8e2;--mint:#C4E9D7;--mint-ink:#0D4028;--muted:#596159;--dim:#596159;--tint:#F1F5F1;}
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;}
-  a{color:var(--green);}
-  .head{background:var(--green-dark);padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
-  .head img{height:22px;display:block;}
-  .head .who{color:#c9dcd8;font-size:0.8rem;}
-  .head .who a{color:var(--yellow);font-weight:600;margin-left:10px;}
-  .bar{height:4px;background:var(--yellow);}
-  .wrap{max-width:980px;margin:0 auto;padding:2rem 1.25rem 3rem;}
-  h1{font-size:1.7rem;letter-spacing:-0.02em;margin-bottom:0.3rem;}
-  .sub{color:var(--muted);font-size:0.92rem;margin-bottom:1.5rem;}
-  .card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:1.25rem;margin-bottom:1.25rem;}
-  .card h2{font-size:1.05rem;margin-bottom:0.4rem;}
-  .card p{font-size:0.88rem;color:var(--muted);}
+  body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:var(--body);line-height:1.55;-webkit-font-smoothing:antialiased;}
+  a{color:var(--green-deep);}
+  .nav a,footer a,.tabs a{text-decoration:none;color:inherit;}
+  footer a:hover,.nav ul a:hover{color:var(--ink);}
+  .h-serif{font-family:'Fraunces',Georgia,serif;font-weight:300;letter-spacing:-0.01em;color:var(--green-deep);}
+  .bsub{max-width:1024px;margin:0 auto;padding:14px 22px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:0.82rem;}
+  .tabs{display:flex;gap:6px;}
+  .tabs a{padding:6px 14px;border-radius:999px;text-decoration:none;color:var(--body);font-weight:600;}
+  .tabs a.on{background:var(--sage);color:var(--ink);}
+  .who{color:var(--mute);}
+  .who a{font-weight:600;margin-left:8px;}
+  .wrap{max-width:1024px;margin:0 auto;padding:1.25rem 22px 3rem;}
+  h1{font-size:2rem;line-height:1.15;letter-spacing:-0.02em;color:var(--ink);font-weight:700;margin-bottom:0.4rem;}
+  h2{color:var(--ink);}
+  .sub{color:var(--body);font-size:0.95rem;margin-bottom:1.5rem;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:1.4rem;margin-bottom:1.25rem;}
+  .card h2{font-size:1.15rem;font-weight:700;letter-spacing:-0.01em;margin-bottom:0.4rem;}
+  .card p{font-size:0.9rem;color:var(--body);}
+  .panel{background:var(--sage);border-radius:24px;padding:1.75rem;margin-bottom:1.25rem;}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;}
-  input[type=text],input[type=email]{width:100%;padding:0.65rem 0.8rem;border:1px solid #d5dbe0;border-radius:10px;font:inherit;font-size:0.92rem;}
-  .btn{display:inline-block;background:var(--green);color:#fff;border:0;border-radius:999px;padding:0.65rem 1.2rem;font:inherit;font-weight:700;font-size:0.88rem;cursor:pointer;text-decoration:none;}
-  .btn.ghost{background:#fff;color:var(--green);border:1.5px solid var(--green);}
-  .btn.small{padding:0.35rem 0.8rem;font-size:0.78rem;}
-  .drop{border:2px dashed #cfd6dc;border-radius:12px;padding:1.1rem;text-align:center;margin:0.75rem 0;background:#fafbfb;}
+  input[type=text],input[type=email],input[type=search]{width:100%;padding:0.65rem 0.9rem;border:1px solid #cdd8cf;border-radius:12px;font:inherit;font-size:0.92rem;color:var(--ink);background:#fff;}
+  input:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--green);outline-offset:2px;}
+  .btn{display:inline-block;background:var(--green);color:#fff;border:0;border-radius:999px;padding:0.65rem 1.2rem;font:inherit;font-weight:650;font-size:0.88rem;cursor:pointer;text-decoration:none;}
+  .btn:hover{background:var(--green-deep);}
+  .btn.ghost{background:#fff;color:var(--green-deep);border:1.5px solid var(--green);}
+  .btn.ghost:hover{background:var(--sage);}
+  .btn.small{padding:0.35rem 0.85rem;font-size:0.78rem;}
+  .btn.danger{border-color:#b42318;color:#9f1f17;}
+  .drop{border:2px dashed #b9cbbf;border-radius:16px;padding:1.1rem;text-align:center;margin:0.75rem 0;background:var(--sage);}
   .drop input{margin-top:0.5rem;}
-  code{background:var(--tint);padding:2px 6px;border-radius:6px;font-size:0.85rem;}
-  table{width:100%;border-collapse:collapse;font-size:0.86rem;}
-  th{text-align:left;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--dim);padding:8px;border-bottom:2px solid #eef0f2;}
-  td{padding:9px 8px;border-bottom:1px solid #eef0f2;vertical-align:top;}
-  .tag{display:inline-block;font-size:0.68rem;font-weight:700;padding:2px 7px;border-radius:5px;}
-  .tag.ok{background:#ecfdf5;color:#047857;}
-  .tag.bad{background:#fdecec;color:#dc2626;}
-  .tag.warn{background:#fdf3e3;color:#b45309;}
-  .tag.na{background:#eef0f2;color:var(--muted);}
-  .flash{background:var(--tint);border-radius:10px;padding:0.8rem 1rem;margin-bottom:1rem;font-size:0.9rem;}
+  code{background:var(--sage);color:var(--mint-ink);padding:2px 7px;border-radius:7px;font-size:0.85rem;}
+  table{width:100%;border-collapse:collapse;font-size:0.88rem;}
+  th{text-align:left;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--mute);font-weight:650;padding:8px;border-bottom:1px solid var(--line);}
+  td{padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tr:last-child td{border-bottom:0;}
+  .tag{display:inline-block;font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;}
+  .tag.ok{background:var(--mint);color:var(--mint-ink);}
+  .tag.bad{background:#fdecea;color:#9f1f17;}
+  .tag.warn{background:#fdf1df;color:#7a4206;}
+  .tag.na{background:#edf0ed;color:var(--mute);}
+  .pill{display:inline-block;background:var(--mint);color:var(--mint-ink);font-size:0.78rem;font-weight:650;padding:0.3rem 0.8rem;border-radius:999px;}
+  .flash{background:var(--sage);border-radius:12px;padding:0.8rem 1rem;margin-bottom:1rem;font-size:0.9rem;}
   .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:0.7rem 1rem;border:1px solid #dadce0;border-radius:999px;background:#fff;color:#1f1f1f;font-weight:600;font-size:0.95rem;text-decoration:none;}
   .gbtn:hover{background:#f8f9fa;}
-  .or{display:flex;align-items:center;gap:10px;margin:1rem 0;color:#8a96a3;font-size:0.8rem;}
-  .or:before,.or:after{content:"";flex:1;border-top:1px solid #e6e9ec;}
-  .flash.err{background:#fdecec;}
-  .muted{color:var(--dim);font-size:0.78rem;}
+  .or{display:flex;align-items:center;gap:10px;margin:1rem 0;color:var(--mute);font-size:0.8rem;}
+  .or:before,.or:after{content:"";flex:1;border-top:1px solid var(--line);}
+  .flash.err{background:#fdecea;}
+  .muted{color:var(--mute);font-size:0.8rem;}
   .tablewrap{overflow-x:auto;}
-  @media(max-width:720px){.grid{grid-template-columns:1fr;}h1{font-size:1.4rem;}
+  .empty{background:var(--sage);border-radius:14px;padding:1rem 1.1rem;font-size:0.9rem;color:var(--body);}
+  .empty b{color:var(--ink);}
+  @media(max-width:720px){.grid{grid-template-columns:1fr;}h1{font-size:1.55rem;}
+    .wrap{padding:1rem 16px 2.5rem;}.bsub{padding:12px 16px 0;}
+    .panel{padding:1.25rem;border-radius:20px;}.card{padding:1.1rem;border-radius:18px;}
     .tablewrap table,.tablewrap tbody,.tablewrap tr,.tablewrap td{display:block;width:100%;}
     .tablewrap th{display:none;}
-    .tablewrap tr{padding:10px 0;border-bottom:1px solid #eef0f2;}
-    .tablewrap td{border:0;padding:3px 0;}}
+    .tablewrap tr{padding:10px 0;border-bottom:1px solid var(--line);}
+    .tablewrap tr:last-child{border-bottom:0;}
+    .tablewrap td{border:0;padding:3px 0;}
+    .tablewrap td[data-label]:before{content:attr(data-label) ": ";color:var(--mute);font-size:0.78rem;}}
 """
 
 
-def _broker_shell(title, body, who=""):
+def _broker_shell(title, body, who="", join_code="", active=""):
+    """Site nav + light footer around every brokerage page. join_code (set
+    only for a signed-in session) adds the Dashboard / Archive tabs."""
+    tabs = ""
+    if join_code:
+        tabs = ('<nav class="tabs" aria-label="Brokerage">'
+                f'<a href="/broker/dashboard/{escape(join_code)}"' + (' class="on" aria-current="page"' if active == "dashboard" else "") + '>Dashboard</a>'
+                '<a href="/broker/archive"' + (' class="on" aria-current="page"' if active == "archive" else "") + '>Archive</a></nav>')
+    bar = f'<div class="bsub">{tabs or "<span></span>"}<span class="who">{who}</span></div>' if (tabs or who) else ""
     return ("""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex">
 <title>""" + escape(title) + """ — TxtAnOffer</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>""" + _BROKER_PAGE_CSS + """</style></head><body>
-<div class="head"><a href="/"><img src="/static/logo-wordmark-white.png?v=1" alt="txtanoffer"></a><span class="who">""" + who + """</span></div>
-<div class="bar"></div><main class="wrap">""" + body + """</main></body></html>""")
+<link rel="icon" href="/static/favicon.ico?v=2" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300&family=Inter:wght@400..800&display=swap" rel="stylesheet">
+<style>""" + _BROKER_PAGE_CSS + _SITE_CHROME_CSS + """</style></head><body>
+""" + _site_nav() + bar + """<main class="wrap">""" + body + """</main>""" + _SITE_FOOTER + """</body></html>""")
 
 
 def _current_broker():
@@ -11255,8 +11403,8 @@ def broker_login():
                 track_event("broker_login_link_sent", None, {"brokerage_id": b["id"]})
         # Same answer either way, so this page can't be used to test which emails are customers.
         msg = '<div class="flash">If that email belongs to a TxtAnOffer brokerage, a sign-in link is on its way. Check your inbox (and spam).</div>'
-    body = ("""<div class="card" style="max-width:460px;margin:2rem auto;">
-  <h1>Sign in to your archive</h1>
+    body = ("""<div class="panel" style="max-width:520px;margin:1.5rem auto;"><div class="card" style="margin:0;">
+  <h1>Brokerage<br><span class="h-serif">sign-in.</span></h1>
   <p class="sub">""" + ("Sign in with Google, or get a sign-in link by email. No password needed." if google_auth.enabled()
                          else "We&rsquo;ll email you a sign-in link. No password needed.") + """</p>
   """ + msg + """
@@ -11264,7 +11412,7 @@ def broker_login():
   <form method="post"><input type="email" name="email" required placeholder="you@brokerage.com" autocomplete="email">
   <button class="btn" style="margin-top:0.8rem;width:100%;">Email me a sign-in link</button></form>
   <p class="muted" style="margin-top:1rem;">Use the email your brokerage signed up with. Not a customer yet? <a href="/brokers">Start with a free 20-file audit</a>.</p>
-</div>""")
+</div></div>""")
     return _broker_shell("Sign in", body)
 
 
@@ -11316,7 +11464,8 @@ def broker_login_google_callback():
         track_event("broker_google_login_unknown", None, {})
         return fail("That Google account's email isn't on a TxtAnOffer brokerage account. "
                     "Use the email your brokerage signed up with, or ask us to add yours.", 403)
-    resp = make_response(redirect("/broker/archive"))
+    # Signed in -> the team dashboard (2026-12-10; was /broker/archive).
+    resp = make_response(redirect(f"/broker/dashboard/{b['join_code']}"))
     resp.set_cookie(broker_auth.COOKIE, broker_auth.session_value(b["id"], email), max_age=broker_auth.SESSION_TTL,
                     httponly=True, secure=request.is_secure or request.headers.get("X-Forwarded-Proto") == "https", samesite="Lax")
     resp.delete_cookie(google_auth.STATE_COOKIE)
@@ -11336,7 +11485,8 @@ def broker_login_verify():
     email = (request.args.get("e") or "").lower()
     if not b or email not in archive_store.login_emails_for(b):
         return _broker_shell("Link expired", '<div class="card" style="max-width:460px;margin:2rem auto;"><h1>That link has expired</h1><p class="sub">Sign-in links work for 20 minutes.</p><a class="btn" href="/broker/login">Get a new link</a></div>'), 400
-    resp = make_response(redirect("/broker/archive"))
+    # Signed in -> the team dashboard (2026-12-10; was /broker/archive).
+    resp = make_response(redirect(f"/broker/dashboard/{b['join_code']}"))
     resp.set_cookie(broker_auth.COOKIE, broker_auth.session_value(b["id"], email), max_age=broker_auth.SESSION_TTL,
                     httponly=True, secure=request.is_secure or request.headers.get("X-Forwarded-Proto") == "https", samesite="Lax")
     track_event("broker_login", None, {"brokerage_id": b["id"]})
@@ -11418,27 +11568,35 @@ def broker_archive():
     q = (request.args.get("q") or "").strip()[:100]
     files = archive_store.list_files(b["id"], q)
     rows = "".join(
-        f"<tr><td style='white-space:nowrap;'>{escape(f['created_at'][:10])}</td>"
+        f"<tr><td data-label='Added' style='white-space:nowrap;'>{escape(f['created_at'][:10])}</td>"
         f"<td><strong>{escape(f['address'] or '—')}</strong><div class='muted'>{escape(', '.join(x for x in (f['city'], (f['county'] + ' County') if f['county'] else '') if x))}</div></td>"
         f"<td>{escape(f['original_name'] or '')}<div class='muted'>{'Forwarded by ' + escape(f['sender']) if f['source'] == 'forward' else 'Uploaded by ' + escape(f['sender'])}</div></td>"
         f"<td>{_archive_status_tag(f)}</td>"
         f"<td style='white-space:nowrap;'><a class='btn small ghost' href='/broker/archive/file/{f['id']}'>Download</a> "
         f"<form method='post' action='/broker/archive/file/{f['id']}/delete' style='display:inline;' onsubmit=\"return confirm('Delete this file from your archive? This can\\'t be undone.');\">"
-        f"<input type='hidden' name='csrf' value='{csrf}'><button class='btn small ghost' style='border-color:#dc2626;color:#dc2626;'>Delete</button></form></td></tr>"
+        f"<input type='hidden' name='csrf' value='{csrf}'><button class='btn small ghost danger'>Delete</button></form></td></tr>"
         for f in files
     ) or f"<tr><td colspan='5' class='muted' style='padding:14px 8px;'>{'No files match &ldquo;' + escape(q) + '&rdquo;.' if q else 'No files yet. Forward a contract or drop one above.'}</td></tr>"
 
     drafts = list_brokerage_records(b["id"], q)
     draft_rows = "".join(
-        f"<tr><td>{escape((r['created_at'] or '')[:10])}</td><td>{escape(r['address'] or '')}</td>"
-        f"<td>{'Offer (20-19)' if r['kind'] == 'offer' else 'Amendment (39-11)'}</td><td>{escape(r['phone'] or '')}</td></tr>"
+        f"<tr><td data-label='Date'>{escape((r['created_at'] or '')[:10])}</td><td>{escape(r['address'] or '')}</td>"
+        f"<td data-label='Document'>{'Offer (20-19)' if r['kind'] == 'offer' else 'Amendment (39-11)'}</td><td data-label='Agent'>{escape(r['phone'] or '')}</td></tr>"
         for r in drafts[:200]
-    ) or "<tr><td colspan='4' class='muted'>No drafts yet.</td></tr>"
+    ) or "<tr><td colspan='4' class='muted'>No drafts match.</td></tr>"
+    # DORMANT 2026-12-10 (Phanel): Text an offer is hidden, so the drafts
+    # card only shows for a brokerage that already has SMS drafts on file
+    # (kept 5 years, still in the ZIP). Revive by always rendering it.
+    drafts_card = "" if not list_brokerage_records(b["id"], limit=1) else f"""<div class="card">
+  <h2>Earlier offer drafts</h2>
+  <p style="margin-bottom:0.6rem;">Offers and amendments drafted in TxtAnOffer by agents on your roster, kept 5 years. These are drafts, not the executed contracts.</p>
+  <div class="tablewrap"><table><tr><th>Date</th><th>Address</th><th>Document</th><th>Agent</th></tr>{draft_rows}</table></div>
+</div>"""
 
     fwd_on = bool(b.get("archive_forwards", 1))
     who = escape(email) + ' <a href="/broker/logout">Sign out</a>'
     body = f"""
-<h1>{escape(b['name'])} &mdash; contract archive</h1>
+<h1>{escape(b['name'])}<br><span class="h-serif">contract archive.</span></h1>
 <p class="sub">Executed contracts kept 5 years, checked on the way in, searchable by address. Only people who sign in with your brokerage&rsquo;s email can see them.</p>
 {flash}
 <div class="grid">
@@ -11464,14 +11622,10 @@ def broker_archive():
   </form>
   <div class="tablewrap"><table><tr><th>Added</th><th>Property</th><th>File</th><th>Check</th><th></th></tr>{rows}</table></div>
 </div>
-<div class="card">
-  <h2>Drafts created in TxtAnOffer</h2>
-  <p style="margin-bottom:0.6rem;">Offers and amendments your agents texted in, kept 5 years. These are drafts, not the executed contracts.</p>
-  <div class="tablewrap"><table><tr><th>Date</th><th>Address</th><th>Document</th><th>Agent</th></tr>{draft_rows}</table></div>
-</div>
+{drafts_card}
 <p class="muted">Files are kept 5 years from when they&rsquo;re added &mdash; longer than the 4 years TREC requires brokers to keep transaction records (22 TAC &sect;535.2). Deleting a file removes it permanently. Keep your own copies as well. TxtAnOffer is not affiliated with TREC.</p>
 """
-    return _broker_shell(f"{b['name']} archive", body, who)
+    return _broker_shell(f"{b['name']} archive", body, who, join_code=b["join_code"], active="archive")
 
 
 @app.route("/broker/archive/file/<int:file_id>")

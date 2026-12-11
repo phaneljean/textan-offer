@@ -981,7 +981,7 @@ TC_ISSUE_LABELS = {
     "amendment_price_change": "39-11 changes the Sales Price (review)",
 }
 
-def get_tc_check_summary(days: int = 30, sender_emails: set = None) -> dict:
+def get_tc_check_summary(days: int = 30, sender_emails: set = None, since: str = None) -> dict:
     """Usage + funnel summary for the TC file-check tool (/v1/tc/check).
     Separate from the rest of this module's metrics -- that endpoint
     tracks 'tc_check' / 'tc_check_email_captured' events (see app.py's
@@ -1014,7 +1014,9 @@ def get_tc_check_summary(days: int = 30, sender_emails: set = None) -> dict:
     meaning."""
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    cutoff = (datetime.utcnow() - timedelta(days=days)).isoformat()
+    # since (an ISO timestamp) overrides days -- /broker/dashboard asks for
+    # "this calendar month", which a day count can't express exactly.
+    cutoff = since or (datetime.utcnow() - timedelta(days=days)).isoformat()
     cursor.execute("""
         SELECT metadata FROM events
         WHERE event_type = 'tc_check' AND created_at > ?

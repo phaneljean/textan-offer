@@ -183,6 +183,34 @@ def list_files(brokerage_id: int, query: str = "", limit: int = 1000) -> list:
     return [_row(r) for r in rows]
 
 
+def _address_key(address: str) -> str:
+    return " ".join((address or "").lower().replace(",", " ").split())
+
+
+def open_must_fix(files: list) -> list:
+    """Files (from list_files, newest first) whose check found must-fix
+    items that nothing has cleared yet. There's no "mark resolved" button:
+    a file counts as cleared once a NEWER file for the same address comes
+    back recognized with no must-fix items (the corrected contract was
+    forwarded or dropped in). A file with no address read off it can't be
+    matched, so it stays open until it's deleted."""
+    cleared_after = {}  # address key -> newest clean check's created_at
+    for f in files:
+        key = _address_key(f.get("address"))
+        if key and f.get("recognized") and not f.get("blocker_count"):
+            if f["created_at"] > cleared_after.get(key, ""):
+                cleared_after[key] = f["created_at"]
+    out = []
+    for f in files:
+        if not f.get("recognized") or not f.get("blocker_count"):
+            continue
+        key = _address_key(f.get("address"))
+        if key and cleared_after.get(key, "") > f["created_at"]:
+            continue
+        out.append(f)
+    return out
+
+
 def get_file(file_id: int, brokerage_id: int):
     """Only ever returns a file belonging to this brokerage."""
     conn = sqlite3.connect(DB_PATH)
