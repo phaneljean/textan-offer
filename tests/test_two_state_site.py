@@ -73,7 +73,7 @@ class TwoStatePages(unittest.TestCase):
         html = self.get("/")
         self.assertNotIn('id="colorado"', html)
         self.assertNotIn("sl-hero-states", html)
-        self.assertIn("<h1>Catch it before<br>title does.</h1>", html)
+        self.assertIn('<h1>Catch it <span class="h1-serif">before title does.</span></h1>', html)
 
     def test_sms_disclosure_kept(self):
         # Copy updated 2026-10-23 (trec-qa Phase A, SMS nurture tips disclosed;

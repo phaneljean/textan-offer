@@ -220,7 +220,7 @@ class HomepageFirstScreen(unittest.TestCase):
         self.assertIn('class="state-tx"', _get("/?src=cold_x"))
 
     def test_eyebrow_above_h1(self):
-        self.assertLess(self.html.find('<div class="eyebrow">TC Check &middot; contract error-checker'), self.html.find("<h1>Catch it before"))
+        self.assertLess(self.html.find('<div class="eyebrow">TC Check &middot; contract error-checker'), self.html.find("<h1>Catch it "))
 
     def test_what_it_checks_anchor_on_tc_check(self):
         # The homepage link lands on a wrapper holding both states' lists.
