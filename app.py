@@ -68,7 +68,6 @@ from tc_nudge import run_followup_if_due as run_tc_followup_if_due
 from tc_check_email import (
     extract_sender_email, extract_pdf_attachments, junk_sender_reason,
     format_reply_body, format_reply_html, subject_line,
-    format_no_pdf_reply, format_no_pdf_html,
     format_unreadable_reply, format_unreadable_html,
     hand_review_email, reply_to_for, format_hand_review_request,
     deadline_attachment,
@@ -4717,8 +4716,10 @@ def tc_check_email_inbound(token):
 
     pdfs = extract_pdf_attachments(request.files, request.form)
     if not pdfs:
-        send_html_email(sender, "TC File Check", format_no_pdf_reply(), format_no_pdf_html())
-        track_event("tc_check", metadata={"source": "email", "recognized": False, "reason": "no_pdf", "sender": sender})
+        # No PDF = no reply (2026-12-11). Nearly all of these were spam bots;
+        # replying burned Resend sends and sender reputation. Logged as a drop
+        # so /analytics shows "dropped, no reply (no_pdf)".
+        track_event("tc_check_email_rejected", metadata={"reason": "no_pdf", "sender": sender})
         return "", 200
 
     tmp_paths = []
