@@ -10072,6 +10072,7 @@ _GUIDES = {
         "kicker": "For transaction coordinators",
         "h1": "TREC 20-19 checklist: what to check before you send the file to title",
         "lede": "Title problems like these usually aren't legal puzzles. They're blanks and mismatches that were easy to fix before the file left your desk. Here's the order to check them in.",
+        "hero": {"form": "TREC 20-19", "marks": [("ok", "County filled in (2A)"), ("flag", "Escrow agent blank (5A)"), ("flag", "3B \u2260 40-11 loan amount"), ("flag", "Initials missing (pp. 1\u20139)")]},
         "body": """
 <p class="note"><strong>Need the blank form?</strong> Get the current TREC 20-19 from the Commission itself: <a href="https://www.trec.texas.gov/forms/one-four-family-residential-contract-resale" target="_blank" rel="noopener" data-evt="guide_trec_official">official TREC 20-19 page &rarr;</a> TxtAnOffer doesn't host or modify the form. <strong>Already filled one in?</strong> <a href="/tc-check?demo=1&amp;src=seo_trec-20-19-checklist" data-evt="guide_sample_cta">See a sample report</a> first, or check your own file with the button at the end of this page.</p>
 
@@ -10122,6 +10123,7 @@ _GUIDES = {
         "kicker": "For transaction coordinators",
         "h1": "Effective Date left blank on a TREC 20-19: why it matters and how to catch it",
         "lede": "It's one line near the end of a 12-page contract, it's filled in last, and it's the date the rest of the contract counts from. That's exactly why it gets missed.",
+        "hero": {"form": "TREC 20-19", "marks": [("ok", "Sales price (\u00b63)"), ("ok", "Closing date (9A)"), ("flag", "Effective Date blank (p. 10)"), ("warn", "5A and 5B clocks: no start date")]},
         "body": """
 <h2>Where it is</h2>
 <p>On the TREC 20-19, the Effective Date is on <strong>page 10 of 12</strong>: "EXECUTED the ___ day of ___, 20__ (Effective Date)." The form itself says who fills it in: "BROKER: FILL IN THE DATE OF FINAL ACCEPTANCE."</p>
@@ -10154,6 +10156,17 @@ _GUIDES = {
         "kicker": "An honest comparison",
         "h1": "TxtAnOffer vs SkySlope: the suite runs the brokerage, the check reads the contract",
         "lede": "SkySlope calls itself “The AI-first way to run a brokerage,” and that is the honest starting point for this comparison: it is built to run a brokerage's transactions end to end. TxtAnOffer is built to do one thing before any of that starts — read the filled contract and flag what's wrong inside it.",
+        "hero": {"kind": "flow", "suite": "SkySlope", "suite_does": "forms \u00b7 workflow \u00b7 broker audit", "flags": ["3A + 3B \u2260 3C", "9A closing date doesn't exist", "Page 12 receipt \u2260 \u00b65"]},
+        "flyer": {
+            "them": "SkySlope",
+            "rows": [
+                ("Built for", "Checking one file at a time, before it goes anywhere", "Running a brokerage's transaction operation: transaction management, forms and broker-side audit"),
+                ("What it checks", "The filled contract's content, field by field: Paragraph 3 math, the 9A closing date, page 12 receipts vs. Paragraph 5, initials on pages 1 to 9", "Smart Assist flags missing signatures and cross-checks files against MLS data; audit tools for the broker's compliance desk"),
+                ("Price", "First 3 reports free, no signup. Brokerage plan $149/mo", "Suite pricing not published on its homepage; third-party pricing checks put it from $340/mo"),
+                ("How you start", "Run the file you already have: no demo, no implementation", "Request a demo"),
+            ],
+            "foot": "Not a SkySlope replacement, and it doesn't claim to be. Run the check first, then submit the file into SkySlope.",
+        },
         "body": """
 <p class="note"><strong>Short version:</strong> SkySlope is a platform your brokerage adopts. TxtAnOffer is a check you run on one file, free, in the next five minutes. <a href="/tc-check?demo=1&amp;src=seo_txtanoffer-vs-skyslope" data-evt="guide_sample_cta">See a sample report</a> to watch the check work, or keep reading for the honest breakdown.</p>
 
@@ -10190,6 +10203,17 @@ _GUIDES = {
         "kicker": "An honest comparison",
         "h1": "TxtAnOffer vs Dotloop: one manages the transaction, one checks the contract",
         "lede": "Agents ask whether a contract checker replaces their transaction platform. It doesn't, and it isn't meant to. Dotloop and TxtAnOffer do different jobs on the same file — one moves it through the deal, the other reads what's written inside it before title does.",
+        "hero": {"kind": "flow", "suite": "Dotloop", "suite_does": "signatures \u00b7 tasks \u00b7 broker review", "flags": ["3A + 3B \u2260 3C", "9A closing date doesn't exist", "Page 12 receipt \u2260 \u00b65"]},
+        "flyer": {
+            "them": "Dotloop",
+            "rows": [
+                ("Built for", "Reading the filled contract itself", "Managing the transaction from contract to close"),
+                ("What it checks", "The content, field by field: Paragraph 3 math, whether the 9A closing date exists, page 12 receipts vs. Paragraph 5, initials", "Routes the file through task lists and broker review stages, where a person looks it over"),
+                ("Price", "First 3 reports free, no signup. Brokerage plan $149/mo", "Not covered in this guide"),
+                ("Where it fits", "A five-minute stop before the file gets there. Nothing to integrate or adopt", "Where the transaction lives"),
+            ],
+            "foot": "Not a Dotloop replacement, and it doesn't claim to be. Check the file first, then put the clean file into the loop.",
+        },
         "body": """
 <p class="note"><strong>Short version:</strong> Dotloop is where the transaction lives. TxtAnOffer is a five-minute stop before the file gets there. <a href="/tc-check?demo=1&amp;src=seo_txtanoffer-vs-dotloop" data-evt="guide_sample_cta">See a sample report</a> to watch the check work, or keep reading for the honest breakdown.</p>
 
@@ -10226,6 +10250,7 @@ _GUIDES = {
         "kicker": "For transaction coordinators",
         "h1": "Common TREC 20-19 errors: the mistakes title kicks back, paragraph by paragraph",
         "lede": "Most TREC contract errors aren't legal problems. They're blanks, mismatches and dates that were easy to fix before the file left your desk — and a round of emails, or a delayed closing, once title finds them. These are the ones that come back most, in the order to check them.",
+        "hero": {"form": "TREC 20-19", "marks": [("flag", "3A + 3B \u2260 3C"), ("flag", "9A closing date doesn't exist"), ("ok", "Initials, pages 1\u20139"), ("flag", "Page 12 receipt \u2260 \u00b65")]},
         "body": """
 <p class="note"><strong>Need the blank form?</strong> Get the current TREC 20-19 from the Commission itself: <a href="https://www.trec.texas.gov/forms/one-four-family-residential-contract-resale" target="_blank" rel="noopener" data-evt="guide_trec_official">official TREC 20-19 page &rarr;</a> TxtAnOffer doesn't host or modify the form. <strong>Already filled one in?</strong> <a href="/tc-check?demo=1&amp;src=seo_trec-20-19-errors" data-evt="guide_sample_cta">See a sample report</a> first, or check your own file with the button at the end of this page.</p>
 
@@ -10295,6 +10320,7 @@ _GUIDES = {
         "kicker": "For managing brokers",
         "h1": "How long do Texas brokers have to keep transaction records?",
         "lede": "At least four years from the date of closing or termination of the contract. That's the TREC rule. The hard part isn't knowing it, it's being able to find a specific file three years later.",
+        "hero": {"kind": "archive"},
         "body": """
 <h2>The rule</h2>
 <p>TREC requires a broker to keep transaction records for <strong>at least four years from the date of closing or termination</strong> of a contract, in a format that can be made readily available to the Commission. The rule is in the Texas Administrative Code, Title 22, <strong>§535.2(h)</strong>, and TREC summarizes it in its <a href="https://www.trec.texas.gov/node/413" rel="noopener" target="_blank">license holder FAQ</a>.</p>
@@ -10337,6 +10363,7 @@ _GUIDES = {
         "kicker": "For transaction coordinators",
         "h1": "40-11 loan amount doesn't match the contract: how to catch it before title does",
         "lede": "When a deal is financed, the loan amount is written in two places: Section 3B of the TREC 20-19 and the TREC 40-11 Third Party Financing Addendum. If the two disagree, the file stops until someone fixes it.",
+        "hero": {"form": "TREC 20-19 + 40-11", "marks": [("ok", "3B loan amount filled in"), ("flag", "40-11 loan amount \u2260 3B"), ("flag", "40-11 box unchecked in \u00b622"), ("flag", "40-11 initials missing")]},
         "body": """
 <h2>The two numbers that must match</h2>
 <ul>
@@ -10374,6 +10401,7 @@ _GUIDES = {
         "kicker": "For transaction coordinators",
         "h1": "TREC 20-19 initials: which pages need them, and how to check fast",
         "lede": "A missing initial is easy to miss when you're scrolling 12 pages, and it's quick to fix.",
+        "hero": {"form": "TREC 20-19", "marks": [("ok", "Page 1: buyer + seller"), ("ok", "Page 5: buyer + seller"), ("flag", "Page 6: second buyer missing"), ("ok", "Page 9: buyer + seller")]},
         "body": """
 <h2>Where the initials lines are</h2>
 <p>At the bottom of these pages of the TREC 20-19 (the page numbers are printed in each page's footer as "Page X of 12"):</p>
@@ -10416,6 +10444,7 @@ _GUIDES = {
         "kicker": "For transaction coordinators",
         "h1": "TREC 39-11 amendment: check the price and address against the contract",
         "lede": "An amendment changes the deal, so it has to clearly belong to the right contract and say the right numbers. Two quick comparisons catch most of the problems.",
+        "hero": {"form": "TREC 39-11", "marks": [("ok", "Address matches 2A"), ("warn", "Sales price changed"), ("warn", "Recheck 3B and the 40-11")]},
         "body": """
 <h2>1. Does it belong to this contract?</h2>
 <p>Compare the property address on the 39-11 with the address in Section 2A of the TREC 20-19. A different address almost always means the wrong amendment got attached, which is a bigger problem than a typo: the change you think is in the file isn't.</p>
@@ -10447,6 +10476,7 @@ _GUIDES = {
         "kicker": "Free tool for TCs and agents",
         "h1": "TREC 20-19 deadline calculator",
         "lede": "Enter the Effective Date and the days in the contract. You get the option period end and the earnest money and option fee due date, with the weekend and holiday rule applied the way the form says.",
+        "hero": {"kind": "calendar"},
         "body": """
 <style>
   .calc { background:#fff; border:1px solid var(--border); border-radius:1rem; padding:1.5rem; margin:1.5rem 0 1rem; }
@@ -10533,6 +10563,7 @@ _GUIDES = {
         "kicker": "For TCs and agents",
         "h1": "TREC Farm and Ranch Contract (25-17): what to check before title",
         "lede": "The 25-17 looks like the 20-19 but isn't. It has its own paragraphs for acreage, leases, water and reservations, and those are where farm and ranch files pick up blanks and conflicting boxes.",
+        "hero": {"form": "TREC 25-17", "marks": [("ok", "3A + 3B = 3C"), ("flag", "3D \u201cwill\u201d adjust, 6C no survey"), ("warn", "\u201cWill not\u201d with acres filled in")]},
         "body": """
 <h2>Which contract is it?</h2>
 <p>TREC promulgates three purchase contracts agents mix up: the <strong>20-19</strong> One to Four Family Residential (Resale), the <strong>9-18</strong> Unimproved Property (land) and the <strong>25-17</strong> Farm and Ranch. The current Farm and Ranch edition is 25-17, which replaced the 25-16 effective July 1, 2026. Check the "TREC NO." in the footer before anything else; an old template saved on a computer is a common source of problems.</p>
@@ -10595,6 +10626,7 @@ _GUIDES = {
         "kicker": "For transaction coordinators",
         "h1": "Texas real estate contract software, and where a free TREC contract check fits",
         "lede": "A blank option period, a 3B loan amount that doesn't match the 40-11, a missing set of initials on page 6. None of those is a task-tracking problem. Here's how TC platforms and a contract check split the work, and what a free file check adds.",
+        "hero": {"kind": "flow", "suite": "Your TC platform", "suite_does": "tasks \u00b7 dates \u00b7 documents", "flags": ["Option period blank (5B)", "3B \u2260 40-11 loan amount", "Initials missing, page 6"]},
         "body": """
 <p class="note"><strong>Read this first:</strong> TxtAnOffer makes TC Check, the free tool described below, so treat this page as written by an interested party. Competitor details come from each company's own website, checked on October 17, 2026, and are listed with sources at the end. Prices and plans change; check their sites for current pricing.</p>
 <p><a href="/tc-check?src=seo_transaction-coordinator-software-texas_top" data-evt="guide_check_cta">Have a filled TREC 20-19? Check it free now &rarr;</a></p>
@@ -10668,6 +10700,7 @@ _GUIDES = {
         "kicker": "For TCs and agents",
         "h1": "TREC 30-18 condo contract: what to check before title",
         "lede": "The 30-18 is the 20-19's condo sibling, and Paragraph 2 is where it bites: the condominium Documents and the Resale Certificate each carry a delivery clock, and the buyer's termination right runs 7 days from delivery.",
+        "hero": {"form": "TREC 30-18", "marks": [("ok", "Unit number (2A(1))"), ("flag", "2B(2) days blank"), ("flag", "2C: more than one box"), ("warn", "36-11 attached to a condo")]},
         "body": """
 <h2>Which contract is it?</h2>
 <p>The <strong>30-18</strong> is TREC's One to Four Family Residential Contract (Condominium), 10 pages. If the property is a condo unit, this is the form, not the 20-19. Check the "TREC NO." in the footer before anything else; an old template saved on a computer is a common source of problems.</p>
@@ -10722,6 +10755,7 @@ _GUIDES = {
         "kicker": "For TCs and agents",
         "h1": "TREC 9-18 land contract: what to check before title",
         "lede": "The 9-18 is the land contract: no house, no improvements, and its own traps in Paragraph 2's description, 3D's acreage adjustment and 4B's natural resource leases.",
+        "hero": {"form": "TREC 9-18", "marks": [("ok", "County (\u00b62)"), ("flag", "3D \u201cwill\u201d adjust, no acres"), ("warn", "\u201cWill not\u201d with acres filled in"), ("flag", "4B \u201cis not\u201d + 4B(1) checked")]},
         "body": """
 <h2>Which contract is it?</h2>
 <p>The <strong>9-18</strong> is TREC's Unimproved Property Contract, 11 pages, for land with no residential improvements. A farm or ranch operation goes on the <a href="/guides/trec-25-17-farm-and-ranch-contract">25-17</a> instead, and land with a home on it goes on the 20-19. Check the "TREC NO." in the footer before anything else.</p>
@@ -10780,6 +10814,7 @@ _GUIDES = {
         "kicker": "For Colorado TCs and agents",
         "h1": "Colorado CBS1: what to check before it goes to title",
         "lede": "The CBS1 runs on its Dates and Deadlines table. A blank in Sec. 3.1 is not a neutral blank: read with Sec. 3.2, it can delete the provision from the contract entirely.",
+        "hero": {"form": "Colorado CBS1", "marks": [("flag", "Item 39 Closing Date blank"), ("flag", "Item 30 deadline blank"), ("ok", "4.1 adds up to Purchase Price"), ("flag", "Earnest Money Holder blank (4.3)")]},
         "body": """
 <h2>The form</h2>
 <p>The <strong>CBS1</strong> is the Colorado Real Estate Commission's Contract to Buy and Sell Real Estate (Residential). Almost every deadline lives in one table, Sec. 3.1, not in the sections that use it, which is why CBS1 files fail differently from Texas files. TC Check also reads the CBS4 land contract.</p>
@@ -10855,6 +10890,237 @@ _GUIDE_CTA_FORM = {
 }
 
 
+# --- Illustrated pages: shared CSS/JS + guide mockups (2026-12-11) ------------
+# Phanel: the guides read as a wall of text; make them "illustrative" like
+# vanta.com's product pages (design language only, none of their assets or
+# text). The illustrations are product-UI mockups, not cartoons: floating white
+# cards showing a sample TC Check report on 123 Main St, stat cards, finding
+# rows with red/amber diamonds and green checks, pill tags, over a sage blob.
+# Rules every page using these follows:
+#  - No image files, no libraries, no external requests (inline SVG + CSS, a
+#    ~20-line IntersectionObserver for scroll reveal; content is visible if
+#    JS never runs, because the hidden state only applies under html.il-js).
+#  - Every number in a mockup is labelled sample data or is something the site
+#    already states. Every address is 123 Main St.
+#  - Each mockup is role="img" with an aria-label carrying its words, so the
+#    h1/body/FAQ that rank are unchanged.
+#  - Competitors appear as plain text labels only, never logos or brand art.
+#  - prefers-reduced-motion shows the final state with no motion.
+# Shared so the marketing pages can reuse the same pieces.
+_ILLUSTRATION_CSS = """
+  .il-stage{position:relative;margin:2rem auto 2.5rem;padding:1.6rem 1rem 1.2rem;max-width:620px;isolation:isolate}
+  .il-blob{position:absolute;z-index:-1;left:-6%;top:-4%;width:112%;height:108%;pointer-events:none}
+  .il-card{background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(17,17,17,.06),0 12px 32px rgba(63,95,80,.16);border:1px solid #e1e8e2;text-align:left}
+  .il-main{padding:1rem 1.1rem 1.1rem}
+  .il-head{display:flex;align-items:center;gap:.55rem;font-size:.82rem;color:#111;padding-bottom:.75rem;border-bottom:1px solid #e1e8e2;margin-bottom:.85rem}
+  .il-head b{font-weight:650;flex:1;min-width:0}
+  .il-dots{display:flex;gap:4px;flex:none}.il-dots i{width:7px;height:7px;border-radius:50%;background:#e1e8e2}
+  .il-pill{display:inline-block;font-size:.7rem;font-weight:650;padding:.2rem .6rem;border-radius:999px;background:#F1F5F1;color:#3F5F50;white-space:nowrap}
+  .il-pill.il-sample{background:#FFF4DB;color:#7a4e00}
+  .il-stats{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:.85rem}
+  .il-stat{background:#F1F5F1;border-radius:10px;padding:.6rem .75rem}
+  .il-stat small{display:block;font-size:.7rem;color:#596159;font-weight:600}
+  .il-stat b{display:block;font-size:1.35rem;font-weight:750;letter-spacing:-.02em;color:#111;line-height:1.2}
+  .il-bar{display:block;height:6px;border-radius:3px;background:#dfe7e0;margin-top:.35rem;overflow:hidden}
+  .il-bar span{display:block;height:100%;width:var(--w);background:#476B5A;border-radius:3px;animation:il-fill 1.4s ease-out .5s both}
+  .il-rows{list-style:none;margin:0;padding:0}
+  .il-r{display:flex;align-items:center;gap:.55rem;font-size:.84rem;color:#222;padding:.5rem .1rem;border-top:1px solid #f0f3f0;margin:0;animation:il-pop .45s ease-out both}
+  .il-r:first-child{border-top:0}
+  .il-r span:nth-child(2){flex:1;min-width:0}
+  .il-d{flex:none;width:16px;height:16px;display:grid;place-items:center}
+  .il-d:before{content:"";width:10px;height:10px;transform:rotate(45deg);border-radius:2px;background:#c62828}
+  .il-warn .il-d:before{background:#c98a00}
+  .il-ok .il-d:before{transform:none;width:16px;height:16px;border-radius:50%;background:#476B5A}
+  .il-ok .il-d:after{content:"";position:absolute;width:6px;height:3px;border:solid #fff;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+  .il-d{position:relative}
+  .il-t{flex:none;font-size:.68rem;font-weight:650;padding:.12rem .5rem;border-radius:999px;background:#fdecec;color:#a51f1f}
+  .il-warn .il-t{background:#FFF4DB;color:#7a4e00}
+  .il-ok .il-t{background:#C4E9D7;color:#0D4028}
+  .il-side{position:relative;z-index:2;width:66%;margin:-0.7rem 0 0 auto;padding:.75rem .9rem;font-size:.8rem}
+  .il-side b{display:block;font-size:.84rem;color:#111;font-weight:650}
+  .il-side small{display:block;color:#596159;font-size:.76rem}
+  .il-side .il-r{padding:.3rem 0;font-size:.8rem;border:0}
+  .il-link{position:relative;width:66%;margin:0 0 0 auto;height:30px}
+  .il-link:before{content:"";position:absolute;left:1.4rem;top:0;bottom:0;border-left:2px dashed #9fb8a8}
+  .il-link i{position:absolute;left:calc(1.4rem - 6px);top:8px;width:14px;height:14px;border-radius:50%;background:#476B5A;box-shadow:0 0 0 3px #fff;animation:il-pop .4s ease-out both}
+  .il-pills{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin-top:1rem}
+  .il-pills span{font-size:.72rem;font-weight:600;padding:.28rem .7rem;border-radius:999px;background:#fff;border:1px solid #e1e8e2;color:#3F5F50}
+  /* calendar + timeline inside a card */
+  .il-days{list-style:none;margin:0 0 .8rem;padding:0;display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+  .il-day{margin:0;text-align:center;border-radius:8px;background:#F1F5F1;padding:.35rem 0 .3rem;font-weight:750;font-size:1rem;color:#111;line-height:1.1;animation:il-pop .35s ease-out both}
+  .il-day small,.il-day i{display:block;font-size:.6rem;font-weight:600;color:#596159;font-style:normal;min-height:.8rem}
+  .il-day.il-due{background:#FFF4DB;box-shadow:inset 0 0 0 2px #c98a00}
+  .il-day.il-end{background:#476B5A;color:#fff}.il-day.il-end small,.il-day.il-end i{color:#e8f1ea}
+  .il-key{display:flex;flex-direction:column;gap:.35rem;font-size:.8rem;color:#222}
+  .il-key span{display:flex;gap:.5rem;align-items:center}
+  .il-key span:before{content:"";flex:none;width:10px;height:10px;border-radius:3px;background:#476B5A}
+  .il-key .il-kdue:before{background:#c98a00}
+  .il-key .il-kmint:before{background:#C4E9D7;box-shadow:inset 0 0 0 1px #476B5A}
+  .il-tl{position:relative;margin:.3rem 0 .9rem}
+  .il-tbar{height:10px;border-radius:5px;background:repeating-linear-gradient(90deg,#dfe7e0 0 6px,#eef2ee 6px 10px);position:relative;overflow:hidden}
+  .il-tbar span{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+  .il-tbar .il-t5{width:100%;background:#C4E9D7;animation:il-fill 1.6s ease-out 1.6s both}
+  .il-tbar .il-t4{width:80%;background:#476B5A;animation:il-fill 1.6s ease-out .3s both}
+  .il-ticks{list-style:none;margin:.35rem 0 0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);font-size:.68rem;color:#596159;font-weight:600}
+  .il-ticks li{margin:0}.il-ticks li:nth-child(5){color:#111}
+  /* reveal on scroll: hidden only when JS has run (html.il-js) */
+  .il-js .rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+  .il-js .rv.in{opacity:1;transform:none}
+  @keyframes il-pop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes il-fill{from{transform:translateX(-100%)}to{transform:none}}
+  /* dark band, one key message per page */
+  .il-band{position:relative;overflow:hidden;background:#3F5F50;color:#e8f1ea;border-radius:20px;padding:2rem 1.6rem;isolation:isolate}
+  .il-band:before{content:"";position:absolute;z-index:-1;right:-90px;top:-110px;width:280px;height:280px;border-radius:46% 54% 60% 40%/50% 42% 58% 50%;background:#5E8A74;opacity:.55}
+  .il-band:after{content:"";position:absolute;z-index:-1;left:-60px;bottom:-120px;width:200px;height:200px;border-radius:50%;background:#476B5A}
+  @media (max-width:600px){
+    .il-stage{padding:1.2rem .25rem 1rem}
+    .il-blob{left:0;width:100%}
+    .il-side,.il-link{width:84%}
+    .il-r{font-size:.8rem}
+    .il-day{font-size:.85rem}
+    .il-band{padding:1.6rem 1.2rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .il-stage *,.il-band *{animation:none !important;transition:none !important}
+    .il-js .rv{opacity:1;transform:none;transition:none}
+  }
+"""
+
+# Adds html.il-js, then reveals .rv elements as they scroll in. If this never
+# runs (or IntersectionObserver is missing), nothing is ever hidden.
+_ILLUSTRATION_JS = """<script>
+(function(){
+  if(!('IntersectionObserver' in window))return;
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var d=document.documentElement;d.classList.add('il-js');
+  function go(){
+    var els=document.querySelectorAll('.rv');
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+    },{rootMargin:'0px 0px -8% 0px'});
+    els.forEach(function(el){io.observe(el);});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+})();
+</script>"""
+
+# Organic sage blob that peeks out behind a mockup.
+_IL_BLOB = ('<svg class="il-blob" viewBox="0 0 600 420" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+            '<path d="M88 64C168-8 330 8 438 30s170 104 150 214-92 172-226 168S96 410 40 330-8 136 88 64z" fill="#C4E9D7"/>'
+            '<path d="M420 250c60-30 150-20 170 40s-40 120-120 116-110-126-50-156z" fill="#9CCFB5" opacity=".7"/></svg>')
+
+# Fallback for a guide with no "hero" key.
+_GUIDE_HERO_DEFAULT = {"form": "TREC 20-19", "marks": [
+    ("ok", "Property and parties"), ("flag", "Blank field flagged"), ("ok", "Initials, every page")]}
+
+_IL_TAG = {"ok": "OK", "flag": "Flag", "warn": "Check"}
+
+
+def _il_row(kind, label, delay):
+    return (f'<li class="il-r il-{kind}" style="animation-delay:{delay:.1f}s"><span class="il-d"></span>'
+            f'<span>{escape(label)}</span><span class="il-t">{_IL_TAG[kind]}</span></li>')
+
+
+def _il_head(title):
+    return (f'<div class="il-head"><span class="il-dots"><i></i><i></i><i></i></span>'
+            f'<b>{escape(title)}</b><span class="il-pill il-sample">Sample</span></div>')
+
+
+def _guide_mock(slug, g):
+    """The hero mockup under the lede: a sample TC Check report on 123 Main St
+    whose findings come from the guide's own "hero" key, plus a smaller card
+    stacked over it. Comparison guides show the check first, then the suite,
+    then title; that order is the point their bodies make."""
+    if slug == "index":
+        return ""
+    h = g.get("hero") or _GUIDE_HERO_DEFAULT
+    kind = h.get("kind", "scan")
+    pills = ""
+    if kind == "calendar":
+        # Uses the page's own "e.g. 7" option period and its 5A/5B rules.
+        cells = "".join(
+            f'<li class="il-day{" il-due" if d == 3 else " il-end" if d == 7 else ""}" style="animation-delay:{0.3 + d * 0.3:.1f}s">'
+            f'<small>Day</small>{d}<i>{"Eff." if d == 0 else "5A" if d == 3 else "5B" if d == 7 else ""}</i></li>'
+            for d in range(8))
+        main = (_il_head("Deadline sheet · 123 Main St") + f'<ol class="il-days">{cells}</ol>'
+                '<div class="il-key"><span class="il-kdue">Day 3: earnest money + option fee due (5A)</span>'
+                '<span>Day 7: option period ends 5:00 p.m. (5B)</span></div>')
+        side = ('<b>Example: a 7-day option period</b><small>Calendar days, Effective Date is day 0. A weekend or '
+                'Legal Holiday can move the 5A date; the option period has no extension.</small>')
+        aria = ("Sample deadline sheet for 123 Main St, a 7-day option period counted in calendar days: day 0 is the "
+                "Effective Date, day 3 earnest money and option fee due (5A), day 7 option period ends at 5:00 p.m. (5B).")
+    elif kind == "archive":
+        ticks = "".join(f"<li>{t}</li>" for t in ("Closing", "Yr 1", "Yr 2", "Yr 3", "Yr 4", "Yr 5"))
+        main = (_il_head("Brokerage archive · 123 Main St")
+                + f'<div class="il-tl"><div class="il-tbar"><span class="il-t5"></span><span class="il-t4"></span></div><ol class="il-ticks">{ticks}</ol></div>'
+                '<div class="il-key"><span>TREC minimum: 4 years from closing or termination</span>'
+                '<span class="il-kmint">Brokerage plan archive: 5 years</span></div>')
+        side = '<ul class="il-rows">' + _il_row("ok", "Checked for what title kicks back", 1.2) + _il_row("ok", "Searchable by address, exportable anytime", 1.6) + "</ul>"
+        aria = ("Sample archive timeline for 123 Main St: TREC requires keeping transaction records at least 4 years from "
+                "closing or termination; the Brokerage plan archive keeps contracts 5 years, checked for what title kicks "
+                "back, searchable by address and exportable anytime.")
+    else:
+        if kind == "flow":
+            marks = [("flag", f) for f in h.get("flags", [])[:3]]
+            form = "TREC 20-19"
+        else:
+            marks = (h.get("marks") or _GUIDE_HERO_DEFAULT["marks"])[:4]
+            form = h.get("form") or "TREC 20-19"
+        n_flag = sum(1 for k, _ in marks if k != "ok")
+        n_ok = len(marks) - n_flag
+        pct = int(round(100 * n_ok / len(marks))) if marks else 0
+        rows = "".join(_il_row(k, l, 0.6 + i * 0.45) for i, (k, l) in enumerate(marks))
+        # Comparison guides show only flags, so their second stat is the
+        # 20-19's page count (a 12-page form) instead of "0 of 3 passed".
+        stat2 = (("Pages read", "12 of 12", 100) if kind == "flow"
+                 else ("Checks passed", f"{n_ok} of {len(marks)}", pct))
+        main = (_il_head("TC Check report · 123 Main St")
+                + f'<div class="il-stats"><div class="il-stat"><small>Flags found</small><b>{n_flag}</b></div>'
+                f'<div class="il-stat"><small>{stat2[0]}</small><b>{stat2[1]}</b>'
+                f'<span class="il-bar"><span style="--w:{stat2[2]}%"></span></span></div></div>'
+                f'<ul class="il-rows">{rows}</ul>')
+        aria = (f"Sample TC Check report for 123 Main St on a {form}: "
+                + "; ".join(f"{_IL_TAG[k]}: {l}" for k, l in marks) + ".")
+        if kind == "flow":
+            suite, does = h.get("suite", "Your TC platform"), h.get("suite_does", "")
+            side = (f'<b>Next: {escape(suite)}</b><small>{escape(does)}</small>')
+            side2 = '<b>Title &amp; closing</b><small>The file arrives already checked</small>'
+            aria += (f" The flags are fixed first, then the file goes into {suite}"
+                     + (f" ({does.replace(' · ', ', ')})" if does else "") + ", then to title and closing.")
+            return ('<div class="il-stage" role="img" aria-label="' + escape(aria) + '">' + _IL_BLOB
+                    + '<div aria-hidden="true"><div class="il-card il-main">' + main + '</div>'
+                    '<div class="il-link"><i style="animation-delay:2.1s"></i></div>'
+                    '<div class="il-card il-side" style="margin-top:0">' + side + '</div>'
+                    '<div class="il-link"><i style="animation-delay:2.5s"></i></div>'
+                    '<div class="il-card il-side" style="margin-top:0">' + side2 + '</div></div></div>')
+        side = '<ul class="il-rows">' + _il_row("ok", f"Form: {form}", 1.2) + _il_row("ok", "Deadline sheet + .ics file", 1.6) + "</ul>"
+        pills = '<div class="il-pills">' + "".join(f"<span>{escape(p)}</span>" for p in (form, "123 Main St", "Sample data")) + "</div>"
+    return ('<div class="il-stage" role="img" aria-label="' + escape(aria) + '">' + _IL_BLOB
+            + '<div aria-hidden="true"><div class="il-card il-main">' + main + '</div>'
+            '<div class="il-card il-side">' + side + '</div>' + pills + '</div></div>')
+
+
+def _guide_flyer(slug, g):
+    """Side-by-side summary card for the comparison guides. Every cell is
+    lifted from that guide's own body or FAQ, word for word or close to it:
+    no claim, number or feature that isn't already on the page. If the body
+    changes, change the flyer with it."""
+    f = g.get("flyer")
+    if not f:
+        return ""
+    def col(name, idx, cls):
+        cells = "".join(f'<dt>{escape(r[0])}</dt><dd>{escape(r[idx])}</dd>' for r in f["rows"])
+        return f'<div class="fl-col {cls}"><p class="fl-name">{escape(name)}</p><dl>{cells}</dl></div>'
+    return (
+        '<section class="flyer il-card rv" aria-label="At a glance: TxtAnOffer and ' + escape(f["them"]) + '">'
+        '<p class="fl-kick">At a glance</p><p class="fl-h">Different jobs, same file</p>'
+        '<div class="fl-cols">' + col("TxtAnOffer", 1, "fl-us") + col(f["them"], 2, "fl-them") + '</div>'
+        '<p class="fl-foot">' + escape(f["foot"]) + '</p>'
+        '<a class="btn" href="/tc-check?demo=1&amp;src=seo_' + slug + '" data-evt="guide_sample_cta">See a sample report &rarr;</a>'
+        '</section>'
+    )
+
+
 def _guide_page(slug, g, body_html):
     import json as _json
     _faq = g.get("faq") or []
@@ -10879,16 +11145,16 @@ def _guide_page(slug, g, body_html):
         )
     cta_brokers = g["kicker"] == "For managing brokers"
     cta = (
-        """<div class="cta"><strong>See what your agents leave blank.</strong> Run your last 20 closed TREC 20-19s through TC Check, free.
+        """<div class="cta il-band rv"><strong>See what your agents leave blank.</strong> Run your last 20 closed TREC 20-19s through TC Check, free.
   <a class="btn" href="/brokers?src=seo_""" + slug + """" data-evt="guide_brokers_cta">Free 20-file audit &rarr;</a></div>"""
         if cta_brokers else
-        """<div class="cta"><strong>Check a file in seconds.</strong> Drop a filled """ + _GUIDE_CTA_FORM.get(slug, "TREC 20-19") + """ and get back exactly which of these are blank or mismatched. Your first 3 reports need no signup, and the file isn't kept.
+        """<div class="cta il-band rv"><strong>Check a file in seconds.</strong> Drop a filled """ + _GUIDE_CTA_FORM.get(slug, "TREC 20-19") + """ and get back exactly which of these are blank or mismatched. Your first 3 reports need no signup, and the file isn't kept.
   <a class="btn" href="/tc-check?src=seo_""" + slug + """" data-evt="guide_check_cta">""" + _GUIDE_CTA_TEXT.get(slug, "Check a file free") + """ &rarr;</a></div>"""
     )
     others = "".join(
         f'<li><a href="/guides/{s}">{escape(o["h1"])}</a></li>' for s, o in _GUIDES.items() if s != slug
     ) if slug != "index" else ""
-    return """<!DOCTYPE html>
+    _page = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -10902,38 +11168,67 @@ def _guide_page(slug, g, body_html):
 """ + _faq_ld + """<link rel="icon" href="/static/favicon.ico?v=2" type="image/x-icon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#F5F5F7; --card:#fff; --border:rgba(15,31,47,0.08); --text:#0f1f2f; --muted:#5a6b7a; --dim:#5f707f; --accent:#0b5d52; --accent-light:#16806e; --accent-dark:#0a3a33; --tint:#E7F3F1; }
+  /* 2026-12-11: light sage tokens from the homepage (--green #476B5A,
+     --green-deep #3F5F50, --sage #F1F5F1, --line #e1e8e2, #404040 body,
+     --mute #596159 as on /brokers). The old names stay because the
+     deadline calculator's inline CSS reads them. h1/h2 in Fraunces, body Inter. */
+  :root { --bg:#fff; --card:#fff; --border:#e1e8e2; --text:#111; --muted:#404040; --dim:#596159; --accent:#476B5A; --accent-light:#3F5F50; --accent-dark:#3F5F50; --tint:#F1F5F1; --mint:#C4E9D7; --mint-ink:#0D4028; }
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; -webkit-font-smoothing:antialiased; }
+  body { font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
   a { color:var(--accent-dark); }
   .nav { display:flex; align-items:center; justify-content:space-between; padding:1rem 2rem; position:sticky; top:0; background:rgba(255,255,255,0.9); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border-bottom:1px solid var(--border); z-index:10; }
   .nav-cta { background:var(--accent); color:#fff; padding:0.55rem 1.3rem; border-radius:9999px; font-size:0.875rem; font-weight:600; text-decoration:none; white-space:nowrap; }
   .wrap { max-width:720px; margin:0 auto; padding:3rem 2rem 4rem; }
-  .crumbs { font-size:0.8rem; color:var(--dim); margin-bottom:1rem; }
+  .crumbs { font-size:0.8rem; color:var(--dim); margin-bottom:1.4rem; text-align:center; }
   .crumbs a { color:var(--dim); }
-  .kicker { font-size:0.75rem; font-weight:700; color:var(--accent-dark); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.6rem; }
-  h1 { font-size:2.1rem; font-weight:800; letter-spacing:-0.03em; line-height:1.15; margin-bottom:1rem; text-wrap:balance; }
-  .lede { font-size:1.08rem; color:var(--muted); margin-bottom:0.75rem; }
-  .byline { font-size:0.8rem; color:var(--dim); margin-bottom:2rem; }
-  h2 { font-size:1.25rem; font-weight:700; letter-spacing:-0.02em; margin:2.2rem 0 0.8rem; text-wrap:balance; }
-  p { margin-bottom:1rem; color:#2c3d4d; }
-  ul, ol { margin:0 0 1rem 1.3rem; color:#2c3d4d; }
+  .kicker { font-size:0.72rem; font-weight:700; color:var(--accent-dark); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.8rem; text-align:center; }
+  h1, h2 { font-family:Fraunces,Georgia,"Times New Roman",serif; font-weight:400; font-optical-sizing:auto; }
+  h1 { font-size:2.6rem; letter-spacing:-0.02em; line-height:1.12; margin-bottom:1rem; text-wrap:balance; text-align:center; }
+  .lede { font-size:1.08rem; color:var(--muted); margin:0 auto 0.75rem; max-width:620px; text-align:center; }
+  .byline { font-size:0.8rem; color:var(--dim); margin-bottom:0.5rem; text-align:center; }
+  h2 { font-size:1.55rem; font-weight:500; letter-spacing:-0.015em; line-height:1.25; margin:2.6rem 0 0.8rem; text-wrap:balance; }
+  .wrap > h2:before { content:""; display:block; width:28px; height:3px; border-radius:2px; background:var(--accent); margin-bottom:0.7rem; }
+  p { margin-bottom:1rem; color:var(--muted); }
+  ul, ol { margin:0 0 1rem 1.3rem; color:var(--muted); }
   li { margin-bottom:0.55rem; }
-  .note { font-size:0.85rem; color:var(--dim); border-left:3px solid var(--border); padding-left:0.9rem; }
-  .cta { background:var(--tint); border-radius:1rem; padding:1.4rem 1.5rem; margin:2.5rem 0 1rem; color:var(--muted); font-size:0.95rem; }
-  .cta strong { display:block; color:var(--text); font-size:1.05rem; margin-bottom:0.3rem; }
+  strong { color:var(--text); }
+  .note { font-size:0.9rem; color:var(--muted); background:var(--tint); border-left:3px solid var(--accent); border-radius:0 12px 12px 0; padding:0.9rem 1.1rem; }
+  .cta { margin:2.8rem 0 1rem; font-size:0.95rem; }
+  .cta, .cta strong { color:#e8f1ea; }
+  .cta strong { display:block; color:#fff; font-family:Fraunces,Georgia,serif; font-weight:500; font-size:1.45rem; line-height:1.25; margin-bottom:0.4rem; }
   .btn { display:inline-block; margin-top:0.9rem; background:var(--accent); color:#fff; padding:0.75rem 1.4rem; border-radius:9999px; font-weight:600; text-decoration:none; }
   .btn:hover { background:var(--accent-light); }
+  .cta .btn { background:#fff; color:#3F5F50; }
+  .cta .btn:hover { background:var(--mint); }
+  .btn:focus-visible, .nav-cta:focus-visible { outline:3px solid #d8b45a; outline-offset:2px; }
+  /* comparison flyer: a floating card, two columns, stacks on mobile */
+  .flyer { padding:1.4rem 1.3rem 1.5rem; margin:0 0 2.2rem; }
+  .fl-kick { font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--accent-dark); margin-bottom:0.2rem; }
+  .fl-h { font-family:Fraunces,Georgia,serif; font-size:1.45rem; color:var(--text); line-height:1.2; margin-bottom:1rem; }
+  .fl-cols { display:grid; grid-template-columns:1fr 1fr; gap:0.8rem; }
+  .fl-col { border-radius:12px; padding:0.9rem 1rem; }
+  .fl-us { background:var(--tint); box-shadow:inset 0 0 0 2px var(--accent); }
+  .fl-them { background:#fafbfa; box-shadow:inset 0 0 0 1px var(--border); }
+  .fl-name { font-weight:750; font-size:1rem; color:var(--text); margin-bottom:0.5rem; }
+  .fl-us .fl-name:before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--accent); margin-right:0.45rem; }
+  .flyer dl { margin:0; }
+  .flyer dt { font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; color:var(--dim); margin-top:0.7rem; }
+  .flyer dd { font-size:0.88rem; color:var(--text); line-height:1.45; margin:0.15rem 0 0; }
+  .fl-foot { font-size:0.88rem; margin:1rem 0 0; }
   .more { margin-top:2.5rem; padding-top:1.5rem; border-top:1px solid var(--border); }
   .more h3 { font-size:0.8rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--dim); margin-bottom:0.6rem; }
   .foot { margin-top:2.5rem; font-size:0.78rem; color:var(--dim); }
+  __IL_CSS__
   @media (max-width:600px) {
     .nav { padding:1rem; }
     .wrap { padding:2rem 1rem 3rem; }
-    h1 { font-size:1.7rem; }
+    h1 { font-size:1.95rem; }
+    h2 { font-size:1.35rem; }
     .btn { display:block; text-align:center; }
+    .fl-cols { grid-template-columns:1fr; }
+    .flyer { padding:1.2rem 1rem 1.3rem; }
   }
 </style>
 </head>
@@ -10948,12 +11243,14 @@ def _guide_page(slug, g, body_html):
   <h1>""" + g["h1"] + """</h1>
   <p class="lede">""" + g["lede"] + """</p>
   <div class="byline">By Phanel Jean Baptiste, builder of TxtAnOffer (a software builder, not a licensed agent) &middot; Last reviewed October 2026</div>
-""" + body_html + _faq_html + cta + """
+""" + _guide_mock(slug, g) + _guide_flyer(slug, g) + body_html + _faq_html + cta + """
 """ + ('<div class="more"><h3>More guides</h3><ul>' + others + '</ul></div>' if others else '') + """
   <p class="foot">General information only, not legal advice. TxtAnOffer is an independent tool and is not affiliated with or endorsed by the Texas Real Estate Commission (TREC). <a href="/terms">Terms</a> &middot; <a href="/privacy">Privacy</a></p>
 </main>
+""" + _ILLUSTRATION_JS + """
 </body>
 </html>"""
+    return _page.replace("  __IL_CSS__\n", _ILLUSTRATION_CSS, 1)
 
 
 
