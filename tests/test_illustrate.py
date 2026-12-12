@@ -99,3 +99,59 @@ class Guides(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HeroScrollStory(unittest.TestCase):
+    """Homepage hero story (2026-12-12): five steps on one --p (0..1). The
+    final state must be the default (--p:1 in CSS), so no-JS and
+    reduced-motion visitors see the finished report."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.html = app_module.app.test_client().get("/", headers=UA).get_data(as_text=True)
+
+    def test_markup_present(self):
+        h = self.html
+        self.assertIn('<div class="hs-track" id="heroTrack">', h)
+        self.assertEqual(h.count('<i class="hs-scan"></i>'), 2)          # TX + CO paper
+        self.assertIn('<span class="hs-math">85,000 + 340,000 = 425,000</span>', h)
+        self.assertEqual(h.count('pathLength="1"'), 2)                    # circle draws itself
+        for g in ("g1", "g2", "g3"):
+            self.assertIn('class="hs-ghost %s" data-state="tx"' % g, h)
+        self.assertIn('data-pages="12" data-mf="12" data-rv="4"', h)
+        self.assertIn('<span class="hs-pill">16 findings: 12 must fix, 4 review &middot; Deadline sheet + calendar file</span>', h)
+
+    def test_pill_and_counts_repeat_what_the_page_says(self):
+        # the pill and the counters may only restate the proof bar's numbers
+        self.assertIn("16 findings: 12 must fix, 4 review", self.html)
+        self.assertIn("Deadline sheet + calendar file in every report", self.html)
+        self.assertIn("Sample CBS1 report: 3 findings, 1 must fix, 2 review", self.html)
+
+    def test_final_state_is_the_default(self):
+        h = self.html
+        self.assertIn(".stage{--p:1}", h)
+        for cls in (".desk-stamp{--t:", ".desk-art .card{z-index:4;--t:", ".hs-status .hs-pill{",
+                    ".hs-track.hs-desk .desk-art{position:sticky", ".hero.hs-clip{overflow:clip}"):
+            self.assertIn(cls, h)
+        js = h[h.find("var stage = document.getElementById('heroStage')"):]
+        self.assertIn("prefers-reduced-motion: reduce", js[:400])        # bails before touching --p
+        self.assertIn("requestAnimationFrame", js)
+        self.assertIn("CSS.supports('position', 'sticky')", js)
+        self.assertIn("play(.5, 3000)", js)      # desktop autoplays steps 1-3 on load
+        self.assertIn("Math.max(auto, scrollP())", js)  # never runs backwards
+
+    def test_hero_copy_and_hooks_untouched(self):
+        hero = re.search(r'<section class="hero">(.*?)</section>', self.html, re.S).group(1)
+        self.assertIn('<h1>Catch it <span class="h1-serif">before title does.</span></h1>', hero)
+        for hook in ('data-evt="hero_cta"', 'data-evt="hero_sample"', 'data-evt="state_toggle_tx"',
+                     'data-evt="state_toggle_co"', 'data-evt="hero_forward"'):
+            self.assertIn(hook, hero)
+
+
+class PhoneFold(unittest.TestCase):
+    def test_phone_fold_rules_present(self):
+        # 2026-12-12: hero CTA on screen at 375x667; spacing/sizes only
+        html = app_module.app.test_client().get("/", headers=UA).get_data(as_text=True)
+        block = html[html.find("@media (max-width:600px){\n    .hero{padding-top:22px}"):]
+        self.assertTrue(block)
+        self.assertIn(".hero h1{font-size:34px}", block[:800])   # still >= 2rem
