@@ -11242,7 +11242,6 @@ def _guide_page(slug, g, body_html):
   <div class="kicker">""" + g["kicker"] + """</div>
   <h1>""" + g["h1"] + """</h1>
   <p class="lede">""" + g["lede"] + """</p>
-  <div class="byline">By Phanel Jean Baptiste, builder of TxtAnOffer (a software builder, not a licensed agent) &middot; Last reviewed October 2026</div>
 """ + _guide_mock(slug, g) + _guide_flyer(slug, g) + body_html + _faq_html + cta + """
 """ + ('<div class="more"><h3>More guides</h3><ul>' + others + '</ul></div>' if others else '') + """
   <p class="foot">General information only, not legal advice. TxtAnOffer is an independent tool and is not affiliated with or endorsed by the Texas Real Estate Commission (TREC). <a href="/terms">Terms</a> &middot; <a href="/privacy">Privacy</a></p>
