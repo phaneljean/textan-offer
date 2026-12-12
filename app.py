@@ -1873,6 +1873,7 @@ __PWA_JS__
         html = _re.sub(r'href="/tc-check(\?[^"#]*)?(#[^"]*)?"', _carry, html)
     site_state = _site_state()
     html = _apply_site_state(html, site_state)
+    html = _illustrate(html, "home")
 
     resp = make_response(html)
     _remember_site_state(resp, site_state)
@@ -6098,6 +6099,7 @@ function escapeHtml(s) {
                 .replace("__CHECKED_CONTRACTS__", escape(trec_forms.checked_contracts_line())))
     site_state = _site_state()
     html = _apply_site_state(html.replace("__STATE_SWITCH_JS__", STATE_SWITCH_JS), site_state)
+    html = _illustrate(html, "tc_check")
     resp = make_response(html)
     _remember_site_state(resp, site_state)
     if src and not request.cookies.get("ta_src"):
@@ -7035,6 +7037,7 @@ __SITE_FOOTER__
     html = html.replace("__AGENT_CARD__", _PRICING_AGENT_CARD if request.args.get("plan") == "agent" else "")
     import re as _re
     src = _re.sub(r"[^a-zA-Z0-9_-]", "", request.args.get("src", ""))[:60]
+    html = _illustrate(html, "pricing")
     resp = make_response(html)
     if src and not request.cookies.get("ta_src"):
         resp.set_cookie("ta_src", src, max_age=30 * 24 * 3600, httponly=True, samesite="Lax")
@@ -10964,8 +10967,8 @@ _ILLUSTRATION_CSS = """
   .il-ticks{list-style:none;margin:.35rem 0 0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);font-size:.68rem;color:#596159;font-weight:600}
   .il-ticks li{margin:0}.il-ticks li:nth-child(5){color:#111}
   /* reveal on scroll: hidden only when JS has run (html.il-js) */
-  .il-js .rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
-  .il-js .rv.in{opacity:1;transform:none}
+  .il-js .il-rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+  .il-js .il-rv.il-in{opacity:1;transform:none}
   @keyframes il-pop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
   @keyframes il-fill{from{transform:translateX(-100%)}to{transform:none}}
   /* dark band, one key message per page */
@@ -10982,11 +10985,11 @@ _ILLUSTRATION_CSS = """
   }
   @media (prefers-reduced-motion:reduce){
     .il-stage *,.il-band *{animation:none !important;transition:none !important}
-    .il-js .rv{opacity:1;transform:none;transition:none}
+    .il-js .il-rv{opacity:1;transform:none;transition:none}
   }
 """
 
-# Adds html.il-js, then reveals .rv elements as they scroll in. If this never
+# Adds html.il-js, then reveals .il-rv elements as they scroll in. If this never
 # runs (or IntersectionObserver is missing), nothing is ever hidden.
 _ILLUSTRATION_JS = """<script>
 (function(){
@@ -10994,9 +10997,9 @@ _ILLUSTRATION_JS = """<script>
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var d=document.documentElement;d.classList.add('il-js');
   function go(){
-    var els=document.querySelectorAll('.rv');
+    var els=document.querySelectorAll('.il-rv');
     var io=new IntersectionObserver(function(es){
-      es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+      es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('il-in');io.unobserve(e.target);}});
     },{rootMargin:'0px 0px -8% 0px'});
     els.forEach(function(el){io.observe(el);});
   }
@@ -11112,13 +11115,203 @@ def _guide_flyer(slug, g):
         cells = "".join(f'<dt>{escape(r[0])}</dt><dd>{escape(r[idx])}</dd>' for r in f["rows"])
         return f'<div class="fl-col {cls}"><p class="fl-name">{escape(name)}</p><dl>{cells}</dl></div>'
     return (
-        '<section class="flyer il-card rv" aria-label="At a glance: TxtAnOffer and ' + escape(f["them"]) + '">'
+        '<section class="flyer il-card il-rv" aria-label="At a glance: TxtAnOffer and ' + escape(f["them"]) + '">'
         '<p class="fl-kick">At a glance</p><p class="fl-h">Different jobs, same file</p>'
         '<div class="fl-cols">' + col("TxtAnOffer", 1, "fl-us") + col(f["them"], 2, "fl-them") + '</div>'
         '<p class="fl-foot">' + escape(f["foot"]) + '</p>'
         '<a class="btn" href="/tc-check?demo=1&amp;src=seo_' + slug + '" data-evt="guide_sample_cta">See a sample report &rarr;</a>'
         '</section>'
     )
+
+
+# --- Illustrated marketing pages (2026-12-11) ---------------------------------
+# Same design language as the guides (see _ILLUSTRATION_CSS): serif h1/h2,
+# a sage blob behind a product mockup, one dark band, scroll reveal. Applied
+# as a post-process on the finished HTML of /, /tc-check, /brokers and
+# /pricing so the templates (copy, forms, CTAs, data-evt, src) stay exactly
+# as written: every edit is an insertion before/after a fixed anchor or an
+# extra class on an existing tag. An anchor that's gone (template edited)
+# skips that one edit instead of breaking the page; tests/test_illustrate.py
+# fails loudly when that happens.
+
+# Findings from the public sample report (the rows the homepage hero card and
+# the /tc-check sample strip show: Must fix, Must fix, Review). No counts here: counts are added per page only
+# where that page already states them.
+_IL_SAMPLE_ROWS = [
+    ("flag", "Price doesn\u2019t add up: 3A + 3B \u2260 3C"),
+    ("flag", "Closing date isn\u2019t a real date (9A)"),
+    ("warn", "Notice email will bounce (\u00b621)"),
+]
+
+
+def _il_mock(title, stats, rows, side_rows, pills, aria, extra_cls=""):
+    """A floating sample-report card over the sage blob, a smaller card
+    stacked under it, and pill tags. stats: [(label, value, bar_pct or None)]."""
+    st = "".join(
+        f'<div class="il-stat"><small>{escape(l)}</small><b>{escape(v)}</b>'
+        + (f'<span class="il-bar"><span style="--w:{p}%"></span></span>' if p is not None else "")
+        + "</div>" for l, v, p in stats)
+    rw = "".join(_il_row(k, l, 0.6 + i * 0.45) for i, (k, l) in enumerate(rows))
+    sd = "".join(_il_row(k, l, 1.4 + i * 0.4) for i, (k, l) in enumerate(side_rows))
+    pl = "".join(f"<span>{escape(p)}</span>" for p in pills)
+    return (f'<div class="il-stage {extra_cls}" role="img" aria-label="{escape(aria)}">' + _IL_BLOB
+            + '<div aria-hidden="true"><div class="il-card il-main">' + _il_head(title)
+            + (f'<div class="il-stats">{st}</div>' if stats else "")
+            + f'<ul class="il-rows">{rw}</ul></div>'
+            + (f'<div class="il-card il-side"><ul class="il-rows">{sd}</ul></div>' if side_rows else "")
+            + (f'<div class="il-pills">{pl}</div>' if pills else "") + "</div></div>")
+
+
+def _il_aria(prefix, rows):
+    return prefix + "; ".join(f"{_IL_TAG[k]}: {l}" for k, l in rows) + "."
+
+
+# Shared page-level CSS: serif headings and the full-width band variant.
+_IL_PAGE_CSS = """
+  h1,h2,.hero h1,.page-header h1{font-family:Fraunces,Georgia,"Times New Roman",serif !important;font-weight:400 !important;letter-spacing:-.02em !important}
+  h1 .h1-serif,h1 .h-serif,h2 .h2-serif,h2 .h-serif,.page-header h1 .gradient{font-weight:300 !important}
+  .il-art{position:relative;isolation:isolate}
+  .il-art>.il-blob{z-index:-1}
+  .il-band-sec{margin:12px;border-radius:24px;padding:84px 22px 92px}
+  .il-band-sec h2,.il-band-sec h3,.il-band-sec b,.il-band-sec strong{color:#fff !important}
+  .il-band-sec p,.il-band-sec li,.il-band-sec .eyebrow,.il-band-sec .step-n,.il-band-sec .value-text,.il-band-sec .price span{color:#e8f1ea !important}
+  @media (max-width:600px){.il-band-sec{margin:8px;border-radius:20px}}
+"""
+
+_IL_PAGES = {
+    "home": {
+        "css": """
+  .desk-art.il-art>.il-blob{left:-8%;top:2%;width:116%;height:96%}
+  /* The band is "How it works". Styled by selector, not by an added class:
+     tests/test_linkedin_quotes.py anchors on the How it works tag as written. */
+  section.how{position:relative;overflow:hidden;isolation:isolate;background:#3F5F50;margin:12px;border-radius:24px;padding:84px 22px 92px}
+  section.how:before{content:"";position:absolute;z-index:-1;right:-90px;top:-110px;width:280px;height:280px;border-radius:46% 54% 60% 40%/50% 42% 58% 50%;background:#5E8A74;opacity:.55}
+  section.how:after{content:"";position:absolute;z-index:-1;left:-60px;bottom:-120px;width:200px;height:200px;border-radius:50%;background:#476B5A}
+  section.how h2,section.how b{color:#fff !important}
+  section.how p,section.how .eyebrow{color:#e8f1ea !important}
+  section.how .step{background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+  section.how .step-n{color:#C4E9D7 !important}
+  @media (max-width:600px){section.how{margin:8px;border-radius:20px}}
+  @media (max-width:900px){.desk-art.il-art>.il-blob{left:0;width:100%}}
+""",
+        "edits": [
+            ('<div class="desk-art">', '<div class="desk-art il-art">' + _IL_BLOB),
+            ('<div class="sample-findings">', '<div class="sample-findings il-rv">'),
+            ('<div class="quotes-grid">', '<div class="quotes-grid il-rv">'),
+        ],
+    },
+    "tc_check": {
+        # The drop box stays the first thing on a phone: the mockup sits
+        # beside it from 1100px up and below it under that, and disappears
+        # once a report is showing (.has-result).
+        "css": """
+  .il-tc-grid{max-width:1200px;margin:0 auto}
+  .il-tc-art{max-width:440px;margin:48px auto 0;text-align:left}
+  .il-tc-art .il-stage{margin:0 auto}
+  .il-tc-grid:has(.has-result) .il-tc-art{display:none}
+  @media (min-width:1100px){
+    .il-tc-grid{display:grid;grid-template-columns:minmax(0,760px) 380px;gap:36px;justify-content:center;align-items:start}
+    .il-tc-grid .checkbox-wrap{margin-left:0;margin-right:0}
+    .il-tc-art{margin:20px 0 0}
+    .il-tc-grid:has(.has-result){grid-template-columns:minmax(0,760px)}
+  }
+  .il-band-sec.trust-sec .facts span,.il-band-sec .privacy-note{color:#e8f1ea !important;background:rgba(255,255,255,.08)}
+  .il-band-sec .link{color:#C4E9D7 !important}
+""",
+        "edits": [
+            ('<div class="checkbox-wrap" id="checkWrap">', '<div class="il-tc-grid"><div class="checkbox-wrap" id="checkWrap">'),
+            ('    <div class="result" id="result"></div>\n  </div>\n</section>',
+             '    <div class="result" id="result"></div>\n  </div>\n<div class="il-tc-art">'
+             + _il_mock("TC Check report · 123 Main St",
+                        [("Must fix", "12", None), ("Review", "4", None)],
+                        _IL_SAMPLE_ROWS,
+                        [("ok", "12 pages read"), ("ok", "Deadline sheet + calendar file")],
+                        ["TREC 20-19", "40-11", "CBS1", "Sample contract"],
+                        _il_aria("Sample TC Check report for 123 Main St, a sample contract with planted mistakes: "
+                                 "12 must fix, 4 review, 12 pages read, deadline sheet and calendar file. Findings include ",
+                                 _IL_SAMPLE_ROWS))
+             + '</div></div>\n</section>'),
+            ('<section class="trust-sec">', '<section class="trust-sec il-band il-band-sec">'),
+            ('<div class="sample-strip" id="sampleStrip"', '<div class="sample-strip il-rv" id="sampleStrip"'),
+        ],
+    },
+    "brokers": {
+        "css": """
+  .container .il-stage{margin:0 auto 2.4rem}
+  .plan.il-band{border:0;box-shadow:none}
+  .plan.il-band .price{color:#fff}
+  .plan.il-band .btn{background:#fff;color:#3F5F50}
+  .plan.il-band .btn:hover{background:#C4E9D7}
+  .plan.il-band .btn-outline{background:transparent !important;color:#fff;border-color:rgba(255,255,255,.7)}
+  .plan.il-band ul,.plan.il-band li,.plan.il-band .price span{color:#e8f1ea !important}
+""",
+        # /brokers loaded Inter only (preload + noscript: replaced in both).
+        "fonts": [("family=Inter:wght@400;500;600;700;800&display=swap",
+                   "family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,300..500&display=swap")],
+        "edits": [
+            ('\n  <div class="offer">',
+             '\n  ' + _il_mock("Backlog audit · batch report",
+                              [("Closed files in the audit", "20", None), ("Per batch with a join code", "up to 200", None)],
+                              [("flag", "Blank Effective Date"), ("flag", "Missing initials"),
+                               ("flag", "3B and ¶22 financing boxes disagree")],
+                              [("ok", "Issues that showed up most, across the roster")],
+                              ["TREC 20-19", "Zip upload", "Sample"],
+                              "Sample batch report for a free backlog audit of 20 closed TREC 20-19 files (up to 200 per batch "
+                              "with a join code), listing the issues that showed up most across the roster: blank Effective "
+                              "Date, missing initials, 3B and paragraph 22 financing boxes that disagree.")
+             + '\n  <div class="offer">'),
+            ('<div class="plan">', '<div class="plan il-band il-rv">'),
+        ],
+    },
+    "pricing": {
+        "css": """
+  .price-panel{position:relative;isolation:isolate;overflow:hidden}
+  .price-panel>.il-blob{z-index:-1;left:6%;top:24%;width:88%;height:62%}
+  .il-price-art{max-width:560px;margin:2.2rem auto 1.4rem;padding:0 1rem}
+  .il-band-sec.value-section{max-width:none !important;padding:3.5rem 2rem}
+  .il-band-sec .value-grid{max-width:760px;margin:0 auto}
+  .il-band-sec .value-card{border-color:rgba(255,255,255,.18) !important}
+  .il-band-sec .value-title{color:#fff !important}
+  @media (max-width:600px){.price-panel>.il-blob{left:0;width:100%}}
+""",
+        "edits": [
+            ('<div class="price-panel">', '<div class="price-panel">' + _IL_BLOB),
+            ('</div><!-- /price-panel -->',
+             '<div class="il-price-art">'
+             + _il_mock("TC Check report · 123 Main St",
+                        [("TC Check", "Free", None), ("No signup", "3 full reports", None)],
+                        _IL_SAMPLE_ROWS,
+                        [("ok", "Results in seconds"), ("ok", "Your file isn’t kept")],
+                        ["TREC 20-19 · 30-18 · 9-18 · 25-17", "CBS1 · CBS4", "Sample"],
+                        _il_aria("Sample TC Check report for 123 Main St. TC Check is free, 3 full reports with no signup, "
+                                 "results in seconds, your file isn't kept. Findings include ", _IL_SAMPLE_ROWS))
+             + '</div>\n</div><!-- /price-panel -->'),
+            ('<div class="value-section" style="border-top:1px solid var(--border);">',
+             '<div class="value-section il-band il-band-sec" style="border-top:1px solid var(--border);">'),
+        ],
+    },
+}
+
+
+def _illustrate(html, page):
+    cfg = _IL_PAGES.get(page)
+    if not cfg:
+        return html
+    for anchor, repl in cfg["edits"]:
+        if html.count(anchor) == 1:
+            html = html.replace(anchor, repl, 1)
+    # Fraunces at 300-500 (the pages loaded 300 only, for the second lines).
+    html = html.replace("Fraunces:opsz,wght@9..144,300&", "Fraunces:opsz,wght@9..144,300..500&")
+    for a, b in cfg.get("fonts", []):
+        html = html.replace(a, b)
+    head_end = html.find("<body")
+    style_end = html.rfind("</style>", 0, head_end)
+    if style_end != -1:
+        html = html[:style_end] + _ILLUSTRATION_CSS + _IL_PAGE_CSS + cfg["css"] + html[style_end:]
+    i = html.rfind("</body>")
+    if i != -1:
+        html = html[:i] + _ILLUSTRATION_JS + "\n" + html[i:]
+    return html
 
 
 def _guide_page(slug, g, body_html):
@@ -11145,10 +11338,10 @@ def _guide_page(slug, g, body_html):
         )
     cta_brokers = g["kicker"] == "For managing brokers"
     cta = (
-        """<div class="cta il-band rv"><strong>See what your agents leave blank.</strong> Run your last 20 closed TREC 20-19s through TC Check, free.
+        """<div class="cta il-band il-rv"><strong>See what your agents leave blank.</strong> Run your last 20 closed TREC 20-19s through TC Check, free.
   <a class="btn" href="/brokers?src=seo_""" + slug + """" data-evt="guide_brokers_cta">Free 20-file audit &rarr;</a></div>"""
         if cta_brokers else
-        """<div class="cta il-band rv"><strong>Check a file in seconds.</strong> Drop a filled """ + _GUIDE_CTA_FORM.get(slug, "TREC 20-19") + """ and get back exactly which of these are blank or mismatched. Your first 3 reports need no signup, and the file isn't kept.
+        """<div class="cta il-band il-rv"><strong>Check a file in seconds.</strong> Drop a filled """ + _GUIDE_CTA_FORM.get(slug, "TREC 20-19") + """ and get back exactly which of these are blank or mismatched. Your first 3 reports need no signup, and the file isn't kept.
   <a class="btn" href="/tc-check?src=seo_""" + slug + """" data-evt="guide_check_cta">""" + _GUIDE_CTA_TEXT.get(slug, "Check a file free") + """ &rarr;</a></div>"""
     )
     others = "".join(
@@ -12330,6 +12523,7 @@ def brokers():
     else:
         founding_cta = '<a class="btn-outline" href="mailto:support@txtanoffer.com?subject=Founding%20broker%20pricing">Ask about a founding spot</a>'
     html = html.replace("__FOUNDING_LINE__", FOUNDING_BROKER_LINE).replace("__FOUNDING_CTA__", founding_cta)
+    html = _illustrate(html, "brokers")
     resp = make_response(html)
     track_page_view(resp, "brokers_page")
     return resp
