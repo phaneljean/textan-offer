@@ -1091,6 +1091,7 @@ def index():
   }
   @media (max-width:420px){ .hero h1{font-size:40px} }
   .faq .final-cta{margin-top:56px}
+  __HERO_STORY_CSS__
   /* Public sample findings (2026-11-10): the sample section shows its top
      findings on the page, in the hero card's .finding idiom; the email
      form below it only sends the full PDF + the checklist. */
@@ -1448,6 +1449,7 @@ __SITE_NAV__
 
 <!-- 1. HERO: one idea, the product doing it -->
 <section class="hero">
+  <div class="hs-track" id="heroTrack">
   <div class="desk-grid">
   <div class="desk-pitch">
   <div class="eyebrow">TC Check &middot; contract error-checker for Texas &amp; Colorado real estate</div>
@@ -1480,9 +1482,10 @@ __SITE_NAV__
 
   </div><!-- /desk-pitch -->
   <div class="desk-art">
-  <!-- The hero visual IS the public sample, run live (2026-11-10): the
-       card animates the check on the sample files (reading, cross-check,
-       verdict), then rests on the report below. Scrap values are the
+  <!-- The hero visual IS the public sample (2026-11-10). Since 2026-12-12
+       it plays as a five-step scroll story (HOME_SAMPLE_JS, _HERO_STORY_CSS:
+       read, math, stamp, pages, collapse) and rests on the report below;
+       the old scanbox/replay markup stays hidden and unused. Scrap values are the
        sample files' own fields; card counts and findings are the sample
        report's display_issues, with the full message text from
        first_screen.SAMPLE_ROWS (tests/test_site_polish.py and
@@ -1496,8 +1499,9 @@ __SITE_NAV__
       <div class="row"><span>A. Cash portion</span><b>$85,000</b></div>
       <div class="row"><span>B. Sum of all financing</span><b>$340,000</b></div>
       <div class="row circ"><span>C. Sales Price</span><b>$435,000</b>
-        <svg viewBox="0 0 160 46" preserveAspectRatio="none"><path d="M40 8 C 90 -2, 156 4, 156 22 C 156 40, 90 46, 50 42 C 14 38, 6 22, 30 12" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round"/></svg></div>
+        <svg viewBox="0 0 160 46" preserveAspectRatio="none"><path pathLength="1" d="M40 8 C 90 -2, 156 4, 156 22 C 156 40, 90 46, 50 42 C 14 38, 6 22, 30 12" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round"/></svg></div>
       <div class="scrawl">= $425,000?</div>
+      <i class="hs-scan"></i><span class="hs-math">85,000 + 340,000 = 425,000</span>
     </div>
     <div class="paper" data-state="co">
       <div class="ph"><span>CBS1 &middot; 123 Main St, Denver</span><span>&sect;4.1</span></div>
@@ -1506,11 +1510,15 @@ __SITE_NAV__
       <div class="row"><span>New Loan</span><b>$400,000</b></div>
       <div class="row"><span>Cash at Closing</span><b>$80,000</b></div>
       <div class="row circ"><span>Purchase Price</span><b>$500,000</b>
-        <svg viewBox="0 0 160 46" preserveAspectRatio="none"><path d="M40 8 C 90 -2, 156 4, 156 22 C 156 40, 90 46, 50 42 C 14 38, 6 22, 30 12" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round"/></svg></div>
+        <svg viewBox="0 0 160 46" preserveAspectRatio="none"><path pathLength="1" d="M40 8 C 90 -2, 156 4, 156 22 C 156 40, 90 46, 50 42 C 14 38, 6 22, 30 12" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round"/></svg></div>
       <div class="scrawl">= $490,000?</div>
+      <i class="hs-scan"></i><span class="hs-math">10,000 + 400,000 + 80,000 = 490,000</span>
     </div>
+    __HOME_GHOSTS__
     <div class="card" id="heroReportCard">
       <div class="card-h"><img src="/static/logo-wordmark-white.png?v=1" alt=""><span>TC CHECK REPORT</span></div>
+      <div class="hs-status" data-state="tx"><span class="hs-count" data-pages="12" data-mf="12" data-rv="4">Page 12 of 12 &middot; Must fix 12 &middot; Review 4</span><span class="hs-pill">16 findings: 12 must fix, 4 review &middot; Deadline sheet + calendar file</span></div>
+      <div class="hs-status" data-state="co"><span class="hs-count" data-pages="29" data-mf="1" data-rv="2">Page 29 of 29 &middot; Must fix 1 &middot; Review 2</span><span class="hs-pill">3 findings, 1 must fix, 2 review &middot; Deadline sheet + calendar file</span></div>
       <div class="card-b" data-state="tx">
         <div class="addr">123 Main St, Austin, TX 78704</div>
         <div class="addr-sub">Sample TREC 20-19 with planted mistakes</div>
@@ -1553,6 +1561,7 @@ __SITE_NAV__
   </div>
   </div><!-- /desk-art -->
   </div><!-- /desk-grid -->
+  </div><!-- /hs-track -->
   <div class="proofbar">
     <div class="facts facts4">
       <span><i>&#10003;</i>6 forms checked: 4 TREC + Colorado CBS1 &amp; CBS4</span>
@@ -1851,6 +1860,8 @@ __PWA_JS__
                 .replace("__SITE_FOOTER__", _SITE_FOOTER)
                 .replace("__HOME_TRUST__", _home_trust())
                 .replace("__HOME_SAMPLE_JS__", HOME_SAMPLE_JS)
+                .replace("__HOME_GHOSTS__", _home_ghosts("tx") + _home_ghosts("co"))
+                .replace("__HERO_STORY_CSS__", _HERO_STORY_CSS)
                 .replace("__RETENTION_JS__", RETENTION_JS)
                 .replace("__NOTEPAD_JS__", NOTEPAD_JS)
                 .replace("__PWA_JS__", PWA_JS)
@@ -2283,94 +2294,189 @@ NOTEPAD_JS = """<script>
 </script>
 """
 
+# Hero scroll story (2026-12-12, Phanel: animate the hero sample "like the
+# vanta.com homepage"). One progress value --p (0..1) on #heroStage drives
+# five steps, each keyed off its own --p window in _HERO_STORY_CSS:
+#   1 Read     .00-.26  scan line down Paragraph 3; A, B, C fill in
+#   2 Math     .26-.45  "85,000 + 340,000 = 425,000" chip, red circle draws
+#                       around C (pathLength=1 dashoffset), "= $425,000?"
+#   3 Stamp    .46-.52  MUST FIX / REVIEW stamp presses in (1.15 -> 1)
+#   4 Pages    .55-.78  report card rises, page counter 1 -> 12, ghost
+#                       finding cards stack behind it, counters tick to 12/4
+#   5 Collapse .80-.90  ghosts + counter fold into the summary pill
+# Desktop (>=900px, sticky + overflow:clip supported): --p comes from scroll
+# through #heroTrack (the hero grid is sticky inside it). Everywhere else:
+# a one-time ~6s autoplay when the stage scrolls into view. --p defaults to
+# 1, so no JS, a failed script or prefers-reduced-motion shows the final
+# state. Every number and finding is the public sample's own.
+_HERO_STORY_CSS = """
+  /* hero scroll story: see the comment above HOME_SAMPLE_JS */
+  .stage{--p:1}
+  .desk-art::before{content:"";position:absolute;inset:-20px -12px -12px;border-radius:28px;pointer-events:none;
+    background:radial-gradient(rgba(71,107,90,.24) 1px,transparent 1.6px) 0 0/13px 13px;
+    -webkit-mask:radial-gradient(closest-side,#000 55%,transparent);mask:radial-gradient(closest-side,#000 55%,transparent)}
+  .desk-art{position:relative}
+  .hero.hs-clip{overflow:clip}
+  /* desktop: the art column pins (zoomed to fit 100vh - nav), the text scrolls */
+  .hs-track.hs-desk .desk-art{position:sticky;top:calc(var(--hs-top,80px) / var(--hs-z,1));zoom:var(--hs-z,1)}
+  @media (min-width:981px){
+    /* compact composition: paper top-left, report card below its ¶3 (circle
+       and "= $425,000?" stay readable), stamp on the card's top edge, the
+       deadline sheet tucked under the card, a smaller folder behind */
+    .desk-art .stage{height:600px}
+    .desk-art .stage::before{inset:16px 30% 22% -4px}
+    .desk-art .card{top:276px;max-height:318px;-webkit-mask:linear-gradient(#000 76%,transparent);mask:linear-gradient(#000 76%,transparent)}
+    .hs-ghost{top:276px}
+    .desk-stamp{top:232px;right:18px}
+    .desk-slip{position:absolute;left:0;top:300px;width:400px;margin:0;z-index:2}
+  }
+  .hs-scan{position:absolute;left:14px;right:14px;height:2px;border-radius:2px;pointer-events:none;
+    background:linear-gradient(90deg,transparent,#476B5A 30%,#476B5A 70%,transparent);box-shadow:0 0 10px rgba(71,107,90,.45);
+    --a:clamp(0,var(--p)/.03,1);--z:clamp(0,(.26 - var(--p))/.03,1);--s:clamp(0,var(--p)/.24,1);
+    top:calc(50px + var(--s)*100px);opacity:min(var(--a),var(--z))}
+  .paper .row b{--t:clamp(0,(var(--p) - .05)/.04,1);opacity:var(--t)}
+  .paper .row:nth-of-type(3) b{--t:clamp(0,(var(--p) - .11)/.04,1)}
+  .paper .row:nth-of-type(4) b{--t:clamp(0,(var(--p) - .17)/.04,1)}
+  .paper .row:nth-of-type(5) b{--t:clamp(0,(var(--p) - .21)/.04,1)}
+  .hs-math{position:absolute;left:16px;bottom:-14px;z-index:2;background:#fff;border:1px solid #e1e8e2;border-radius:999px;padding:4px 11px;
+    font:600 11.5px Inter,sans-serif;color:#3F5F50;white-space:nowrap;box-shadow:0 6px 16px -6px rgba(30,50,40,.35);
+    --a:clamp(0,(var(--p) - .26)/.04,1);--z:clamp(0,(.56 - var(--p))/.04,1);opacity:min(var(--a),var(--z));transform:translateY(calc((1 - var(--a))*8px))}
+  .paper .circ path{stroke-dasharray:1;stroke-dashoffset:calc(1 - clamp(0,(var(--p) - .31)/.08,1))}
+  .paper .scrawl{width:fit-content;margin-left:auto;clip-path:inset(-6px calc((1 - clamp(0,(var(--p) - .38)/.07,1))*100%) -6px -6px)}
+  .desk-stamp{--t:clamp(0,(var(--p) - .46)/.06,1);--e:calc(var(--t)*var(--t)*(3 - 2*var(--t)));opacity:var(--t);
+    transform:rotate(calc(-9deg - (1 - var(--e))*6deg)) scale(calc(1 + (1 - var(--e))*.15))}
+  .desk-art .card{z-index:4;--t:clamp(0,(var(--p) - .55)/.07,1);opacity:var(--t);transform:translateY(calc((1 - var(--t))*28px))}
+  .hs-ghost{position:absolute;right:0;top:196px;width:412px;display:flex;gap:10px;align-items:center;background:#fff;border-radius:18px;
+    padding:11px 18px;font-size:13px;font-weight:650;text-align:left;transform-origin:50% 0;
+    box-shadow:0 14px 30px -14px rgba(10,63,58,.35),0 0 0 1px rgba(0,0,0,.04);
+    --a:clamp(0,(var(--p) - var(--in))/.04,1);--z:clamp(0,(var(--p) - .80)/.06,1);opacity:calc(var(--a)*(1 - var(--z)));
+    transform:translateY(calc(var(--a)*(1 - var(--z))*var(--k)*-16px)) scale(calc(1 - var(--k)*.04))}
+  /* nearest ghost on top: g1 sits just under the card, g3 furthest back */
+  .hs-ghost.g1{--in:.60;--k:1;z-index:3}.hs-ghost.g2{--in:.65;--k:2;z-index:2}.hs-ghost.g3{--in:.70;--k:3;z-index:1}
+  .hs-status{display:grid;justify-items:start;padding:14px 22px 0}
+  .hs-status>span{grid-area:1/1;background:#fff;border-radius:16px;padding:7px 14px;font-size:12.5px;font-weight:650;color:#3F5F50;text-align:center;
+    box-shadow:0 8px 20px -10px rgba(30,50,40,.4),0 0 0 1px #e1e8e2}
+  .hs-count{font-variant-numeric:tabular-nums;white-space:nowrap;--a:clamp(0,(var(--p) - .55)/.03,1);--z:clamp(0,(var(--p) - .80)/.05,1);opacity:calc(var(--a)*(1 - var(--z)))}
+  .hs-status .hs-pill{background:#476B5A;color:#fff;transform-origin:0 50%;--t:clamp(0,(var(--p) - .84)/.06,1);opacity:var(--t);transform:scale(calc(.92 + var(--t)*.08))}
+  @media (max-width:980px){
+    .hs-ghost{display:none}
+  }
+  /* phone fold (2026-12-12, Phanel): "Check a contract free" fully on screen
+     with 16px to spare at 375x667 and 390x844. Spacing and sizes only:
+     nothing removed, reworded or reordered; desktop untouched. */
+  @media (max-width:600px){
+    .hero{padding-top:22px}
+    .hero .eyebrow{font-size:13.5px;line-height:1.35;margin-bottom:8px}
+    .hero .state-switch{margin:0 0 10px;padding:3px}
+    .hero .state-switch button{padding:6px 13px;font-size:13.5px}
+    .hero h1{font-size:34px}
+    .hero .sub{font-size:16.5px;line-height:1.45;margin-top:10px}
+    .hero .forms{margin-top:14px;row-gap:8px}
+    .hero .forms li{gap:1px}
+    .hero .forms span{font-size:15px}
+    .hero .ctas{margin-top:16px}
+  }
+"""
+
 HOME_SAMPLE_JS = """<script>
 (function(){
-  var stage = document.getElementById('heroStage');
-  var card = document.getElementById('heroReportCard');
-  if(!stage || !card) return;
-  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var DATA = {
-    tx: { pages: 12, total: 16, steps: [[0,'Reading page 1\\u2026'],[1500,'Cross-checking \\u00a73 math\\u2026'],[2800,'Checking \\u00a79A against the calendar\\u2026'],[4100,'Report ready']] },
-    co: { pages: 29, total: 3,  steps: [[0,'Reading page 1\\u2026'],[1500,'Cross-checking \\u00a74.1 math\\u2026'],[2800,'Checking \\u00a73.1 deadlines\\u2026'],[4100,'Report ready']] }
-  };
-  var timers = [], raf = 0, current = null;
-  function clearAll(){
-    timers.forEach(function(t){ clearTimeout(t); });
-    timers = [];
-    if(raf) cancelAnimationFrame(raf);
-    raf = 0;
-  }
-  function state(){ return (window.taState ? window.taState() : 'tx'); }
-  function run(){
-    var s = state(), d = DATA[s];
-    if(!d) return;
-    current = s;
-    clearAll();
-    stage.querySelectorAll('.card-b').forEach(function(b){
-      var on = b.getAttribute('data-state') === s;
-      b.querySelectorAll('.addr,.addr-sub,.banner,.finding').forEach(function(el){ el.style.display = on ? 'none' : ''; });
-      var box = b.querySelector('.scanbox');
-      if(box){ box.hidden = !on; }
+  var stage = document.getElementById('heroStage'), track = document.getElementById('heroTrack');
+  if(!stage || !track) return;
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var grid = track.querySelector('.desk-grid'), art = track.querySelector('.desk-art'), hero = track.parentNode;
+  var nav = document.querySelector('nav.nav'), counts = stage.querySelectorAll('.hs-count');
+  var wide = matchMedia('(min-width:900px)');
+  var canPin = !!(window.CSS && CSS.supports && CSS.supports('position', 'sticky') && CSS.supports('overflow', 'clip'));
+  // p = what's shown; it eases toward target = max(autoplay, scroll), so it
+  // never jumps and never runs backwards while the autoplay is going.
+  var p = -1, target = 0, auto = 0, loop = 0, ticking = false, pinTop = 80, played = false;
+  function c01(x){ return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function paint(v){
+    p = v;
+    stage.style.setProperty('--p', v.toFixed(4));
+    var t = c01((v - .55) / .22);
+    counts.forEach(function(el){
+      var pg = +el.getAttribute('data-pages');
+      el.textContent = 'Page ' + Math.max(1, Math.round(c01((v - .55) / .2) * pg)) + ' of ' + pg +
+        ' \\u00b7 Must fix ' + Math.round(t * el.getAttribute('data-mf')) + ' \\u00b7 Review ' + Math.round(t * el.getAttribute('data-rv'));
     });
-    var body = card.querySelector('.card-b[data-state="' + s + '"]');
-    var box = body ? body.querySelector('.scanbox') : null;
-    var replay = document.getElementById('heroReplay');
-    if(replay){ replay.hidden = true; replay.setAttribute('aria-hidden', 'true'); replay.setAttribute('tabindex', '-1'); }
-    if(!box){ finish(s); return; }
-    var bar = box.querySelector('[data-scan-bar]'),
-        pageEl = box.querySelector('[data-scan-page]'),
-        statusEl = box.querySelector('[data-scan-status]'),
-        countEl = box.querySelector('[data-scan-count]');
-    stage.classList.add('live');
-    var DUR = 4600, t0 = null;
-    function frame(ts){
-      if(!t0) t0 = ts;
-      var p = Math.min(1, (ts - t0) / DUR);
-      if(bar) bar.style.width = (p * 100).toFixed(1) + '%';
-      if(pageEl) pageEl.textContent = 'Page ' + Math.max(1, Math.round(p * d.pages)) + ' of ' + d.pages;
-      if(statusEl){
-        var txt = d.steps[0][1];
-        d.steps.forEach(function(st){ if(p * DUR >= st[0]) txt = st[1]; });
-        if(statusEl.textContent !== txt) statusEl.textContent = txt;
-      }
-      if(countEl) countEl.textContent = Math.round(p * d.total);
-      if(p < 1){ raf = requestAnimationFrame(frame); }
+  }
+  function step(){
+    loop = 0;
+    var d = target - p;
+    if(Math.abs(d) < .002){ paint(target); return; }
+    paint(p + d * .2);
+    loop = requestAnimationFrame(step);
+  }
+  function aim(v){ target = c01(v); if(!loop) loop = requestAnimationFrame(step); }
+  function pinned(){ return track.classList.contains('hs-desk'); }
+  function layout(){
+    if(wide.matches && canPin){
+      track.classList.add('hs-desk'); hero.classList.add('hs-clip');
+      art.style.setProperty('--hs-z', 1);
+      var vh = window.innerHeight, h = art.offsetHeight;
+      pinTop = (nav ? nav.offsetHeight : 64) + 16;
+      var z = Math.min(1, (vh - pinTop - 12) / h);
+      art.style.setProperty('--hs-z', z.toFixed(3));
+      track.style.setProperty('--hs-top', pinTop + 'px');
+      grid.style.minHeight = Math.round(h * z + vh * 1.2) + 'px';
+    } else {
+      track.classList.remove('hs-desk'); hero.classList.remove('hs-clip');
+      grid.style.minHeight = '';
     }
-    raf = requestAnimationFrame(frame);
-    timers.push(setTimeout(function(){ finish(s); }, DUR + 60));
   }
-  function finish(s){
-    clearAll();
-    stage.classList.remove('live');
-    stage.querySelectorAll('.card-b').forEach(function(b){
-      b.querySelectorAll('.addr,.addr-sub,.banner,.finding').forEach(function(el){ el.style.display = ''; });
-      var box = b.querySelector('.scanbox');
-      if(box) box.hidden = true;
-    });
-    var replay = document.getElementById('heroReplay');
-    if(replay){ replay.hidden = false; replay.removeAttribute('aria-hidden'); replay.removeAttribute('tabindex'); }
-    // Rest on the finished report, then go back and run the check again
-    // while the hero is on screen (owner report 2026-11-30: the card
-    // "doesnt go back, it stays after triggering").
-    timers.push(setTimeout(function(){
-      var r = stage.getBoundingClientRect();
-      if(r.bottom > 0 && r.top < window.innerHeight){ run(); }
-      else { finish(s); }
-    }, 7000));
+  function scrollP(){
+    var dist = grid.offsetHeight - art.getBoundingClientRect().height;
+    var s = dist > 0 ? c01((pinTop - grid.getBoundingClientRect().top) / (dist * .9)) : 1;
+    return s > 0 ? .5 + .5 * s : 0;
   }
-  var replayBtn = document.getElementById('heroReplay');
-  if(replayBtn) replayBtn.addEventListener('click', function(){ run(); });
-  document.addEventListener('ta:state', function(){ run(); });
-  if('IntersectionObserver' in window){
-    var started = false;
+  function onScroll(){
+    if(ticking || !pinned()) return;
+    ticking = true;
+    requestAnimationFrame(function(){ ticking = false; aim(Math.max(auto, scrollP())); });
+  }
+  // Autoplay: desktop plays steps 1-3 (to .5) over 3s on load, scroll does
+  // the rest; mobile plays all five over 6s once the art is in view.
+  function play(to, ms){
+    if(played) return;
+    played = true;
+    var t0 = null;
+    function f(ts){
+      if(t0 === null) t0 = ts;
+      var x = c01((ts - t0) / ms);
+      auto = x * to;
+      aim(pinned() ? Math.max(auto, scrollP()) : auto);
+      if(x < 1) requestAnimationFrame(f);
+    }
+    requestAnimationFrame(f);
+  }
+  layout();
+  paint(0);
+  if(pinned()){ play(.5, 3000); }
+  else if('IntersectionObserver' in window){
     var io = new IntersectionObserver(function(en){
-      if(en[0].isIntersecting && !started){ started = true; run(); io.disconnect(); }
-    }, {threshold: 0.25});
+      if(en[0].isIntersecting){ io.disconnect(); play(1, 6000); }
+    }, {threshold: .3});
     io.observe(stage);
-    timers.push(setTimeout(function(){ if(!started){ started = true; run(); } }, 2500));
-  } else { run(); }
+  } else { paint(1); }
+  window.addEventListener('scroll', onScroll, {passive: true});
+  window.addEventListener('resize', function(){
+    var was = pinned();
+    layout();
+    if(pinned()) onScroll(); else if(was){ auto = 1; aim(1); }
+  });
 })();
 </script>"""
+
+
+def _home_ghosts(state):
+    # Ghost cards behind the hero report card: the sample's own findings
+    # (tag + title only), the same rows _home_findings renders in full.
+    return "".join(
+        f'<div class="hs-ghost g{i + 1}" data-state="{state}"><span class="tag {cls}">{tag}</span>'
+        f'{_HOME_FINDING_TITLES[(state, key)]}</div>'
+        for i, (key, cls, tag, msg) in enumerate(first_screen.SAMPLE_ROWS[state])
+    )
 
 
 # Bold one-line titles for the homepage sample card; the line under each is
