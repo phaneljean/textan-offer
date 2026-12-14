@@ -11298,7 +11298,10 @@ _IL_PAGES = {
   section.how .step{background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
   section.how .step-n{color:#C4E9D7 !important}
   @media (max-width:600px){section.how{margin:8px;border-radius:20px}}
-  @media (max-width:900px){.desk-art.il-art>.il-blob{left:0;width:100%}}
+  /* phone/tablet: the art column is tall (paper + full report card + slip),
+     so a 96%-height blob stretched into a green column. Keep its own shape
+     and sit it behind the folder at the top. */
+  @media (max-width:900px){.desk-art.il-art>.il-blob{left:0;width:100%;top:0;height:auto;aspect-ratio:600/420}}
 """,
         "edits": [
             ('<div class="desk-art">', '<div class="desk-art il-art">' + _IL_BLOB),
